@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>數位足跡 × 生成式 AI 體質檢測站</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans TC', sans-serif; background: linear-gradient(135deg, #f0f4ff 0%, #f8fafc 100%); }
+    .choice-card input:checked + div {
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 700;
+      transform: scale(1.01);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+    }
+    .choice-card div { transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(15px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop { animation: popIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  </style>
+</head>
+<body class="text-slate-800 pb-16">
+
+  <!-- 頂部即時作答進度條 -->
+  <div class="fixed top-0 left-0 right-0 h-1.5 bg-slate-200 z-50">
+    <div id="progressBar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-amber-400 transition-all duration-300" style="width: 15%"></div>
+  </div>
+
+  <div class="max-w-lg mx-auto px-4 pt-8">
+    <!-- 封面標題卡 -->
+    <div class="bg-slate-900 text-white rounded-3xl p-6 mb-6 shadow-xl relative overflow-hidden">
+      <div class="absolute -right-6 -top-6 w-28 h-28 bg-blue-500/20 rounded-full blur-xl"></div>
+      <span class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full mb-2 tracking-wider">DIGITAL & AI CHECKUP</span>
+      <h1 class="text-2xl font-black mb-2">你的一日數位與 AI 世界</h1>
+      <p class="text-slate-300 text-sm leading-relaxed">
+        打開手機「螢幕使用時間」對照真實數據，完成 6 題探索，系統將為你生成專屬的「數位與 AI 體質健檢卡」！
+      </p>
+    </div>
+
+    <!-- 填答表單區 -->
+    <form id="surveyForm" class="space-y-6">
+      <!-- 選填暱稱 -->
+      <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200/80">
+        <label class="block text-sm font-bold text-slate-700 mb-2">🏷️ 班級座號或暱稱（選填，預設匿名）</label>
+        <input type="text" id="studentId" placeholder="例如：服三和 01 或 匿名" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm">
+      </div>
+
+      <!-- Q1：每日螢幕時間（數值防呆） -->
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <span class="inline-block bg-blue-100 text-blue-700 text-xs font-black px-3 py-1 rounded-full mb-2">Q1 數位時間足跡</span>
+        <h2 class="font-bold text-lg mb-1">看手機「螢幕使用時間」，你平均每天用多久？</h2>
+        <p class="text-xs text-slate-500 mb-4">請直接輸入小時與分鐘（系統已設定 24 小時防呆上限）</p>
+        <div class="flex items-center gap-3">
+          <div class="flex-1">
+            <div class="relative">
+              <input type="number" id="q1Hours" min="0" max="24" required placeholder="0" oninput="validateTime()" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-300 text-center text-xl font-black text-blue-600 focus:bg-white focus:outline-none focus:border-blue-500">
+              <span class="absolute right-4 top-4 text-sm font-bold text-slate-400">小時</span>
+            </div>
+          </div>
+          <span class="font-black text-slate-300 text-xl">:</span>
+          <div class="flex-1">
+            <div class="relative">
+              <input type="number" id="q1Mins" min="0" max="59" required placeholder="0" oninput="validateTime()" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-300 text-center text-xl font-black text-blue-600 focus:bg-white focus:outline-none focus:border-blue-500">
+              <span class="absolute right-4 top-4 text-sm font-bold text-slate-400">分鐘</span>
+            </div>
+          </div>
+        </div>
+        <p id="timeWarning" class="hidden text-rose-500 text-xs font-bold mt-2">⚠️ 一天只有 24 小時，你是不是穿越時空了？請重新輸入！</p>
+      </div>
+
+      <!-- Q2：最常使用三個 App（文字雲資料源） -->
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <span class="inline-block bg-blue-100 text-blue-700 text-xs font-black px-3 py-1 rounded-full mb-2">Q2 注意力去向</span>
+        <h2 class="font-bold text-lg mb-1">列出你最常使用的前 3 個 App 名稱</h2>
+        <p class="text-xs text-slate-500 mb-4">例如：IG、YouTube、TikTok、LINE、傳說對決、ChatGPT...</p>
+        <div class="space-y-3">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-full bg-amber-400 text-slate-950 font-black flex items-center justify-center text-sm shrink-0">1</span>
+            <input type="text" id="app1" required placeholder="最常開的第 1 名 App" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm font-medium">
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-black flex items-center justify-center text-sm shrink-0">2</span>
+            <input type="text" id="app2" required placeholder="第 2 名 App" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm font-medium">
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-full bg-orange-200 text-orange-800 font-black flex items-center justify-center text-sm shrink-0">3</span>
+            <input type="text" id="app3" required placeholder="第 3 名 App" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm font-medium">
+          </div>
+        </div>
+      </div>
+
+      <!-- Q3：生成式 AI 角色光譜（複選） -->
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <span class="inline-block bg-indigo-100 text-indigo-700 text-xs font-black px-3 py-1 rounded-full mb-2">Q3 生成式 AI 運用光譜（可複選）</span>
+        <h2 class="font-bold text-lg mb-3">老實說，你平常都拿生成式 AI 做哪些事？</h2>
+        <div class="space-y-2.5" id="q3Group"></div>
+      </div>
+
+      <!-- Q4：資料輸入習慣（中性問法） -->
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-2">Q4 資訊輸入習慣（單選）</span>
+        <h2 class="font-bold text-lg mb-3">為了讓網路服務或 AI 更懂你的需求，你通常怎麼提供資料？</h2>
+        <div class="space-y-2.5" id="q4Group"></div>
+      </div>
+
+      <!-- Q5：資訊查證反應（中性問法） -->
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-2">Q5 資訊判斷反應（單選）</span>
+        <h2 class="font-bold text-lg mb-3">當 AI 給出一個很順暢的答案，或網路上看到驚人消息時，你的下一步通常是？</h2>
+        <div class="space-y-2.5" id="q5Group"></div>
+      </div>
+
+      <!-- Q6：開放省思 -->
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-black px-3 py-1 rounded-full mb-2">Q6 一句話觀察</span>
+        <h2 class="font-bold text-lg mb-2">看完剛剛的手機數據與選項，寫下一句你的發現、AI 踩雷經驗或想對自己說的話：</h2>
+        <textarea id="q6" rows="3" required placeholder="例如：原來我一天滑手機超過 5 小時... 或 AI 幫我寫報告但資料是編的..." class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm"></textarea>
+      </div>
+
+      <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black py-4 rounded-2xl shadow-lg shadow-blue-500/30 transition text-base tracking-wide">
+        送出並生成我的數位健檢卡 ✨
+      </button>
+    </form>
+
+    <!-- 個人化 AI 數位健檢結果卡（送出後顯示） -->
+    <div id="resultCard" class="hidden animate-pop mt-4">
+      <div class="bg-slate-900 text-white rounded-3xl p-7 shadow-2xl border border-slate-700 relative overflow-hidden">
+        <div class="flex justify-between items-center mb-4">
+          <span class="bg-emerald-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full">✓ 數據已同步至大螢幕</span>
+          <span class="text-xs text-slate-400 font-bold">個人專屬診斷報告</span>
+        </div>
+
+        <div class="text-slate-400 text-xs font-bold mb-1">你的數位與 AI 體質稱號</div>
+        <h2 id="personaTitle" class="text-2xl font-black text-amber-400 mb-3"></h2>
+        <p id="personaDesc" class="text-sm text-slate-300 leading-relaxed mb-6 bg-slate-800/80 p-4 rounded-2xl border border-slate-700"></p>
+
+        <h3 class="text-sm font-black text-blue-300 tracking-wider mb-3">💡 給你的專屬運用建議</h3>
+        <ul id="adviceList" class="space-y-3 text-sm text-slate-100"></ul>
+
+        <div class="mt-6 pt-4 border-t border-slate-800 text-center text-xs text-slate-400">
+          請抬頭看教室大螢幕，我們一起來看看全班的統計結果！
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ⚠️ 請將下方引號內的網址替換成你部署 GAS 後取得的 /exec 網址
+    const GAS_API_URL = '請貼上你的_GAS_WEB_APP_URL';
+
+    const Q3_OPTIONS = [
+      '靈感與學習：找報告點子、翻譯或解釋課業觀念',
+      '產出與代勞：幫忙寫作文/報告、潤飾或直接複製交作業',
+      '影音與創作：生成圖片、做簡報、寫程式或剪輯影音',
+      '樹洞與陪伴：聊天解悶、問感情煩惱或半夜找它討拍',
+      '生活與決策：算命占卜、穿搭建議或問「今天吃什麼」',
+      '惡搞與測試：故意問奇怪問題測試底線、讓它角色扮演',
+      '尚未接觸：幾乎沒在用 / 還在觀望中'
+    ];
+
+    const Q4_OPTIONS = [
+      '為了省事或結果精準，會直接貼上完整內容（含姓名、照片或具體細節）',
+      '視情況而定，覺得沒什麼秘密或不是重要帳號就會直接輸入',
+      '習慣先做「去識別化」（把名字改成代號、照片裁掉臉部）再輸入',
+      '幾乎不在網路或 AI 對話框輸入任何與自己有關的細節'
+    ];
+
+    const Q5_OPTIONS = [
+      '看起來很合理，直接採用或轉傳分享',
+      '覺得哪裡怪怪的，會換個問法再問 AI 一次確認',
+      '打開 Google 搜尋其他新聞、維基百科或不同網站交叉比對',
+      '翻閱課本、查官方資料，或直接問老師與懂這領域的朋友'
+    ];
+
+    function renderChoices(containerId, name, type, list) {
+      const box = document.getElementById(containerId);
+      list.forEach(item => {
+        box.innerHTML += `
+          <label class="choice-card block cursor-pointer">
+            <input type="${type}" name="${name}" value="${item}" class="hidden" ${type === 'radio' ? 'required' : ''} onchange="updateProgress()">
+            <div class="px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 text-sm hover:bg-slate-100">${item}</div>
+          </label>`;
+      });
+    }
+
+    renderChoices('q3Group', 'q3', 'checkbox', Q3_OPTIONS);
+    renderChoices('q4Group', 'q4', 'radio', Q4_OPTIONS);
+    renderChoices('q5Group', 'q5', 'radio', Q5_OPTIONS);
+
+    // 24 小時防呆檢查
+    function validateTime() {
+      const h = parseInt(document.getElementById('q1Hours').value) || 0;
+      const m = parseInt(document.getElementById('q1Mins').value) || 0;
+      const warn = document.getElementById('timeWarning');
+      const totalMins = h * 60 + m;
+      if (h < 0 || m < 0 || m > 59 || totalMins > 1440) {
+        warn.classList.remove('hidden');
+        return false;
+      }
+      warn.classList.add('hidden');
+      updateProgress();
+      return true;
+    }
+
+    // App 名稱正規化清洗（讓文字雲更準確）
+    function normalizeAppName(raw) {
+      const s = raw.trim();
+      const lower = s.toLowerCase();
+      if (['ig', 'instagram'].includes(lower)) return 'IG (Instagram)';
+      if (['yt', 'youtube'].includes(lower)) return 'YouTube';
+      if (['line'].includes(lower)) return 'LINE';
+      if (['tiktok', '抖音', 'tik tok'].includes(lower)) return 'TikTok / 抖音';
+      if (['fb', 'facebook', '臉書'].includes(lower)) return 'Facebook';
+      if (['threads', '脆'].includes(lower)) return 'Threads';
+      if (['chatgpt', 'gpt'].includes(lower)) return 'ChatGPT';
+      if (['gemini'].includes(lower)) return 'Gemini';
+      if (['dc', 'discord'].includes(lower)) return 'Discord';
+      return s;
+    }
+
+    function updateProgress() {
+      let score = 15;
+      if (document.getElementById('q1Hours').value !== '') score += 17;
+      if (document.getElementById('app1').value.trim() !== '') score += 17;
+      if (document.querySelectorAll('input[name="q3"]:checked').length > 0) score += 17;
+      if (document.querySelector('input[name="q4"]:checked')) score += 17;
+      if (document.querySelector('input[name="q5"]:checked')) score += 17;
+      document.getElementById('progressBar').style.width = Math.min(score, 100) + '%';
+    }
+
+    // 生成個人化診斷卡邏輯
+    function generateDiagnosis(totalMins, q3, q4, q5) {
+      let title = '';
+      let desc = '';
+      const tips = [];
+
+      const highTime = totalMins >= 300; // 5小時以上
+      const goodPrivacy = q4.includes('去識別化') || q4.includes('幾乎不在網路');
+      const goodVerify = q5.includes('Google') || q5.includes('課本');
+      const useAiCheat = q3.some(x => x.includes('直接複製交作業'));
+      const useAiEmotion = q3.some(x => x.includes('樹洞與陪伴'));
+
+      if (goodPrivacy && goodVerify && !highTime) {
+        title = '🛡️ 高敏防禦・清醒駕馭者';
+        desc = '你對數位邊界與資訊真偽有極佳的警覺心！不被演算法輕易綁架，也懂得保護自己的資料主權。';
+      } else if (highTime) {
+        title = '📱 演算法居民・重度沉浸族';
+        desc = '你每天有超過 1/5 的人生在螢幕裡度過！平台演算法非常懂你的喜好，正不斷用多巴胺留住你的注意力。';
+      } else if (!goodPrivacy || !goodVerify) {
+        title = '🚀 佛系信任・全自動副駕族';
+        desc = '你很習慣科技帶來的便利，但在「資料隱私」與「答案查證」上比較容易直接放行，小心無意間把個資交出去喔！';
+      } else {
+        title = '⚡ 效率外掛・AI 協作玩家';
+        desc = '你已經懂得善用數位與 AI 工具提升效率，只要再補強一點「查證與資安護盾」，就能成為真正的數位高手。';
+      }
+
+      // 動態組裝 3 點具體建議
+      if (highTime) {
+        tips.push('⏳ **注意力管理**：試著在睡前 30 分鐘開啟手機「專注模式」或把手機放遠一點，把大腦休息時間還給自己。');
+      } else {
+        tips.push('⏳ **時間掌控感**：你的每日螢幕時間控制得不錯，繼續保持「主動使用工具，而非無意識滑手機」的節奏！');
+      }
+
+      if (useAiCheat) {
+        tips.push('🧠 **留住思考主權**：讓 AI 幫你「列大綱、找靈感」很棒，但如果直接複製交作業，大腦會慢慢失去組織觀點的能力喔！');
+      } else if (useAiEmotion) {
+        tips.push('💬 **情感邊界提醒**：AI 很會接話、隨時都在，但它沒有真實的生命經驗與同理心，遇到真正的低潮，記得找身邊信任的人聊聊。');
+      } else {
+        tips.push('🤖 **AI 協作心法**：把 AI 當成你的「24 小時家教」多追問為什麼，你會學得比別人更快。');
+      }
+
+      if (!goodPrivacy) {
+        tips.push('🔒 **個資脫敏習慣**：免費的 AI 往往會拿對話紀錄來訓練模型，下次貼上文章或問題前，記得把「真實姓名、班級、照片」先馬賽克或改成代號！');
+      } else if (!goodVerify) {
+        tips.push('🔍 **破除 AI 幻覺**：AI 很擅長「一本正經地胡說八道」，遇到重要報告或數據，務必打開搜尋引擎交叉比對第二個來源。');
+      } else {
+        tips.push('✨ **數位公民典範**：你的資安與查證習慣已經超越多數大人，記得也可以提醒身邊差點被假消息或網路詐騙誤導的朋友！');
+      }
+
+      document.getElementById('personaTitle').innerText = title;
+      document.getElementById('personaDesc').innerText = desc;
+      document.getElementById('adviceList').innerHTML = tips.map(t => `<li class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/70 leading-relaxed">${t.replace(/\*\*(.*?)\*\*/g, '<strong class="text-amber-300">$1</strong>')}</li>`).join('');
+    }
+
+    document.getElementById('surveyForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      if (!validateTime()) return;
+
+      const q3Checked = Array.from(document.querySelectorAll('input[name="q3"]:checked')).map(el => el.value);
+      if (q3Checked.length === 0) {
+        alert('Q3 請至少勾選一項喔（若沒用過可選「尚未接觸」）！');
+        return;
+      }
+
+      const h = parseInt(document.getElementById('q1Hours').value) || 0;
+      const m = parseInt(document.getElementById('q1Mins').value) || 0;
+      const totalMinutes = h * 60 + m;
+      const q1Display = `${h} 小時 ${m} 分`;
+
+      const apps = [
+        normalizeAppName(document.getElementById('app1').value),
+        normalizeAppName(document.getElementById('app2').value),
+        normalizeAppName(document.getElementById('app3').value)
+      ].filter(Boolean);
+
+      const q4Val = document.querySelector('input[name="q4"]:checked').value;
+      const q5Val = document.querySelector('input[name="q5"]:checked').value;
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerText = '正在分析你的數位體質...';
+
+      const payload = {
+        studentId: document.getElementById('studentId').value.trim() || '匿名',
+        totalMinutes: totalMinutes,
+        q1Display: q1Display,
+        q2Apps: apps,
+        q3AiUses: q3Checked,
+        q4Privacy: q4Val,
+        q5Verify: q5Val,
+        q6Reflection: document.getElementById('q6').value.trim()
+      };
+
+      // 傳送至 GAS API（使用 no-cors 確保跨網域穩定寫入）
+      fetch(GAS_API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(() => {
+        generateDiagnosis(totalMinutes, q3Checked, q4Val, q5Val);
+        document.getElementById('surveyForm').classList.add('hidden');
+        document.getElementById('resultCard').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }).catch(err => {
+        alert('網路連線異常，請再試一次！');
+        btn.disabled = false;
+        btn.innerText = '送出並生成我的數位健檢卡 ✨';
+      });
+    });
+  </script>
+</body>
+</html>
