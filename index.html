@@ -150,7 +150,6 @@
   </div>
 
   <script>
-    // ⚠️ 請將下方引號內的網址替換成你部署 GAS 後取得的 /exec 網址
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx14Fb7js6YGy5ik8iEJvX9Gq9xf-rNwng8mBE9uCRCbdF1eDfX4F_EOrN3cz9N-vpg/exec';
 
     const Q3_OPTIONS = [
@@ -192,7 +191,6 @@
     renderChoices('q4Group', 'q4', 'radio', Q4_OPTIONS);
     renderChoices('q5Group', 'q5', 'radio', Q5_OPTIONS);
 
-    // 24 小時防呆檢查
     function validateTime() {
       const h = parseInt(document.getElementById('q1Hours').value) || 0;
       const m = parseInt(document.getElementById('q1Mins').value) || 0;
@@ -207,7 +205,6 @@
       return true;
     }
 
-    // App 名稱正規化清洗（讓文字雲更準確）
     function normalizeAppName(raw) {
       const s = raw.trim();
       const lower = s.toLowerCase();
@@ -233,13 +230,12 @@
       document.getElementById('progressBar').style.width = Math.min(score, 100) + '%';
     }
 
-    // 生成個人化診斷卡邏輯
     function generateDiagnosis(totalMins, q3, q4, q5) {
       let title = '';
       let desc = '';
       const tips = [];
 
-      const highTime = totalMins >= 300; // 5小時以上
+      const highTime = totalMins >= 300;
       const goodPrivacy = q4.includes('去識別化') || q4.includes('幾乎不在網路');
       const goodVerify = q5.includes('Google') || q5.includes('課本');
       const useAiCheat = q3.some(x => x.includes('直接複製交作業'));
@@ -259,7 +255,6 @@
         desc = '你已經懂得善用數位與 AI 工具提升效率，只要再補強一點「查證與資安護盾」，就能成為真正的數位高手。';
       }
 
-      // 動態組裝 3 點具體建議
       if (highTime) {
         tips.push('⏳ **注意力管理**：試著在睡前 30 分鐘開啟手機「專注模式」或把手機放遠一點，把大腦休息時間還給自己。');
       } else {
@@ -326,18 +321,17 @@
         q6Reflection: document.getElementById('q6').value.trim()
       };
 
-      // 傳送至 GAS API（使用 no-cors 確保跨網域穩定寫入）
       fetch(GAS_API_URL, {
         method: 'POST',
         mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       }).then(() => {
         generateDiagnosis(totalMinutes, q3Checked, q4Val, q5Val);
         document.getElementById('surveyForm').classList.add('hidden');
         document.getElementById('resultCard').classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      }).catch(err => {
+      }).catch(() => {
         alert('網路連線異常，請再試一次！');
         btn.disabled = false;
         btn.innerText = '送出並生成我的數位健檢卡 ✨';
