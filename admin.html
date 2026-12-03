@@ -22,7 +22,7 @@
       <h2 class="text-2xl font-black mb-2">教師投影討論後台</h2>
       <p class="text-slate-400 text-sm mb-6">請輸入管理密碼（預設 1234）</p>
       <input type="password" id="passInput" onkeydown="if(event.key==='Enter') login()" placeholder="輸入密碼" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-center text-lg tracking-widest mb-4 focus:outline-none focus:border-amber-400">
-      <button onclick="login()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 rounded-xl transition">進入課堂控制台</button>
+      <button onclick="login()" id="loginBtn" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 rounded-xl transition">進入課堂控制台</button>
     </div>
   </div>
 
@@ -81,7 +81,6 @@
   </div>
 
   <script>
-    // ⚠️ 請將下方引號內的網址替換成與 index.html 相同的 GAS /exec 網址
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx14Fb7js6YGy5ik8iEJvX9Gq9xf-rNwng8mBE9uCRCbdF1eDfX4F_EOrN3cz9N-vpg/exec';
 
     let currentPass = '';
@@ -145,9 +144,15 @@
 
     function login() {
       const val = document.getElementById('passInput').value;
-      fetch(`${GAS_API_URL}?pass=${encodeURIComponent(val)}`)
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.innerText = '連線驗證中...';
+
+      fetch(`${GAS_API_URL}?pass=${encodeURIComponent(val)}`, { redirect: 'follow' })
         .then(r => r.json())
         .then(res => {
+          btn.disabled = false;
+          btn.innerText = '進入課堂控制台';
           if (res.status === 'unauthorized') {
             alert('密碼錯誤！');
           } else {
@@ -159,12 +164,16 @@
             setInterval(fetchData, 6000);
           }
         })
-        .catch(() => alert('無法連線至 GAS API，請檢查網址是否正確！'));
+        .catch(() => {
+          btn.disabled = false;
+          btn.innerText = '進入課堂控制台';
+          alert('無法連線至 GAS API！請確認 GAS 部署時的「誰可以存取」已設為「所有人」。');
+        });
     }
 
     function fetchData() {
       if (!currentPass) return;
-      fetch(`${GAS_API_URL}?pass=${encodeURIComponent(currentPass)}`)
+      fetch(`${GAS_API_URL}?pass=${encodeURIComponent(currentPass)}`, { redirect: 'follow' })
         .then(r => r.json())
         .then(res => {
           if (res.status === 'success') {
@@ -193,7 +202,6 @@
       const area = document.getElementById('contentArea');
       const total = allRecords.length;
 
-      // Q1：全班平均時數 + 時間區間長條圖
       if (currentTab === 0) {
         let sumMins = 0;
         const buckets = {
@@ -248,7 +256,6 @@
             <div>${barsHtml}</div>
           </div>`;
       }
-      // Q2：動態文字雲
       else if (currentTab === 1) {
         const freq = {};
         allRecords.forEach(r => {
@@ -266,11 +273,10 @@
         if (entries.length === 0) {
           cloudHtml = '<p class="text-slate-500 py-16 text-center w-full">等待同學輸入最常用的 App...</p>';
         } else {
-          // 交錯排列讓文字雲視覺更自然
           const shuffled = [...entries].sort(() => 0.5 - Math.random());
           shuffled.forEach(([word, count], idx) => {
             const ratio = count / maxCount;
-            const fontSize = Math.round(18 + ratio * 46); // 18px ~ 64px
+            const fontSize = Math.round(18 + ratio * 46);
             const color = colors[idx % colors.length];
             cloudHtml += `
               <span title="共有 ${count} 人列入前三名" class="cloud-tag inline-flex items-baseline gap-1.5 px-4 py-2 rounded-2xl bg-slate-800/70 border border-slate-700/60 font-black ${color}" style="font-size: ${fontSize}px;">
@@ -289,7 +295,6 @@
             </div>
           </div>`;
       }
-      // Q3, Q4, Q5：橫向長條圖
       else if (currentTab >= 2 && currentTab <= 4) {
         const keyMap = { 2: 'q3AiUses', 3: 'q4Privacy', 4: 'q5Verify' };
         const dataKey = keyMap[currentTab];
@@ -328,7 +333,6 @@
             <div>${barsHtml}</div>
           </div>`;
       }
-      // Q6：便利貼牆
       else {
         let cardsHtml = allRecords.filter(r => !hiddenIds.has(r.id) && r.q6Reflection).map(r => `
           <div onclick="openQuote('${r.studentId}', \`${r.q6Reflection.replace(/`/g, '')}\`)" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 hover:border-amber-400 p-5 rounded-2xl cursor-pointer transition relative group">
@@ -359,7 +363,7 @@
 
     function resetClass() {
       if (confirm('確定要清空試算表內的所有作答紀錄嗎？（建議先在試算表複製分頁備份後再清空）')) {
-        fetch(`${GAS_API_URL}?pass=${encodeURIComponent(currentPass)}&action=clear`)
+        fetch(`${GAS_API_URL}?pass=${encodeURIComponent(currentPass)}&action=clear`, { redirect: 'follow' })
           .then(() => fetchData());
       }
     }
