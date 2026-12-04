@@ -333,13 +333,16 @@
           </div>`;
       }
       else {
-        let cardsHtml = allRecords.filter(r => !hiddenIds.has(r.id) && r.q6Reflection).map(r => `
-          <div onclick="openQuote('${r.studentId}', \`${r.q6Reflection.replace(/`/g, '')}\`)" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 hover:border-amber-400 p-5 rounded-2xl cursor-pointer transition relative group">
+        let cardsHtml = allRecords.filter(r => !hiddenIds.has(r.id) && r.q6Reflection !== undefined && r.q6Reflection !== '').map(r => {
+          const safeAuthor = String(r.studentId || '匿名').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const safeText = String(r.q6Reflection || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          return `
+          <div data-author="${safeAuthor}" data-text="${safeText}" onclick="openQuoteFromCard(this)" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 hover:border-amber-400 p-5 rounded-2xl cursor-pointer transition relative group">
             <button onclick="event.stopPropagation(); hideCard(${r.id})" class="hidden group-hover:block absolute top-3 right-3 text-xs bg-slate-900 text-slate-400 hover:text-rose-400 px-2 py-1 rounded">隱藏</button>
-            <div class="text-xs font-bold text-amber-400 mb-2">#${r.id} ${r.studentId}（每日 ${r.q1Display}）</div>
-            <p class="text-base text-slate-100 leading-relaxed line-clamp-4">${r.q6Reflection}</p>
-          </div>
-        `).join('');
+            <div class="text-xs font-bold text-amber-400 mb-2">#${r.id} ${safeAuthor}（每日 ${r.q1Display}）</div>
+            <p class="text-base text-slate-100 leading-relaxed line-clamp-4">${safeText}</p>
+          </div>`;
+        }).join('');
 
         if (!cardsHtml) cardsHtml = '<p class="text-slate-500 col-span-3 text-center py-12">尚無留言，等待同學送出中...</p>';
 
@@ -352,9 +355,9 @@
       }
     }
 
-    function openQuote(author, text) {
-      document.getElementById('modalAuthor').innerText = `來自：${author}`;
-      document.getElementById('modalText').innerText = text;
+    function openQuoteFromCard(el) {
+      document.getElementById('modalAuthor').innerText = '來自：' + el.getAttribute('data-author');
+      document.getElementById('modalText').innerText = el.getAttribute('data-text');
       document.getElementById('quoteModal').classList.remove('hidden');
     }
 
