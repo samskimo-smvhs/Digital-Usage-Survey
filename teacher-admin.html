@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>研習投影討論後台｜教師數位與 AI 現場</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans TC', sans-serif; background-color: #090d16; color: #f8fafc; }
+    .bar-fill { transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    .cloud-tag { transition: transform 0.2s ease, filter 0.2s ease; cursor: default; }
+    .cloud-tag:hover { transform: scale(1.12); filter: brightness(1.2); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 密碼鎖定畫面 -->
+  <div id="authModal" class="fixed inset-0 bg-slate-950/95 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl">
+      <div class="text-teal-400 text-xs font-black tracking-widest mb-1">WORKSHOP CONSOLE</div>
+      <h2 class="text-2xl font-black mb-2">教師研習投影討論後台</h2>
+      <p class="text-slate-400 text-sm mb-6">請輸入管理密碼（預設 1234）</p>
+      <input type="password" id="passInput" onkeydown="if(event.key==='Enter') login()" placeholder="輸入密碼" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-center text-lg tracking-widest mb-4 focus:outline-none focus:border-teal-400">
+      <button onclick="login()" id="loginBtn" class="w-full bg-teal-400 hover:bg-teal-300 text-slate-950 font-black py-3 rounded-xl transition">進入研習控制台</button>
+    </div>
+  </div>
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-slate-900 border-b border-slate-800 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <span class="bg-teal-400 text-slate-950 font-black px-3 py-1 rounded-lg text-xs tracking-wider">LIVE 研習數據</span>
+      <h1 class="text-lg font-bold tracking-wide">教師數位足跡 × 生成式 AI 教學探索</h1>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="bg-slate-800 px-4 py-1.5 rounded-full text-sm font-bold text-teal-400 border border-slate-700">
+        已回收：<span id="totalCount" class="text-xl mx-1">0</span> 份
+      </div>
+      <button onclick="fetchData()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-xl text-sm font-bold transition">↻ 立即更新</button>
+      <button onclick="resetClass()" class="bg-slate-800 hover:bg-rose-900/60 text-slate-400 hover:text-rose-300 px-3 py-2 rounded-xl text-xs border border-slate-700 transition">清空換場</button>
+    </div>
+  </header>
+
+  <!-- 題目切換分頁鈕 -->
+  <nav class="bg-slate-900/70 px-6 py-2.5 border-b border-slate-800 flex gap-2 overflow-x-auto">
+    <button onclick="switchTab(0)" class="tab-btn px-4 py-2 rounded-xl font-bold text-sm transition" id="tab0">Q1 每日螢幕時間</button>
+    <button onclick="switchTab(1)" class="tab-btn px-4 py-2 rounded-xl font-bold text-sm transition" id="tab1">Q2 常用工具文字雲</button>
+    <button onclick="switchTab(2)" class="tab-btn px-4 py-2 rounded-xl font-bold text-sm transition" id="tab2">Q3 AI 協作光譜</button>
+    <button onclick="switchTab(3)" class="tab-btn px-4 py-2 rounded-xl font-bold text-sm transition" id="tab3">Q4 教育資安邊界</button>
+    <button onclick="switchTab(4)" class="tab-btn px-4 py-2 rounded-xl font-bold text-sm transition" id="tab4">Q5 知識把關習慣</button>
+    <button onclick="switchTab(5)" class="tab-btn px-4 py-2 rounded-xl font-bold text-sm transition" id="tab5">Q6 夥伴實戰交流牆</button>
+  </nav>
+
+  <!-- 主視覺呈現區 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-6 flex flex-col justify-between">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl flex-1 flex flex-col justify-between">
+      <div id="contentArea"></div>
+
+      <!-- 底部：講師引導討論提問框 -->
+      <div class="mt-8 bg-slate-800/90 border-l-4 border-teal-400 p-5 rounded-r-2xl">
+        <div class="text-xs font-black text-teal-400 tracking-wider mb-1">💡 社群共備與研習引導提問</div>
+        <p id="discussionPrompt" class="text-lg font-medium text-slate-100 leading-relaxed"></p>
+      </div>
+    </div>
+
+    <!-- 底部換題按鈕 -->
+    <div class="flex justify-between items-center mt-5">
+      <button onclick="prevTab()" class="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-slate-300 transition">← 上一題</button>
+      <span id="pageIndicator" class="text-slate-400 font-bold">1 / 6</span>
+      <button onclick="nextTab()" class="px-6 py-2.5 rounded-xl bg-teal-400 hover:bg-teal-300 font-black text-slate-950 transition">下一題 →</button>
+    </div>
+  </main>
+
+  <!-- 單則便利貼放大燈箱 -->
+  <div id="quoteModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/90 z-40 flex items-center justify-center p-8 cursor-pointer">
+    <div class="bg-slate-800 border-2 border-teal-400 rounded-3xl p-10 max-w-3xl w-full shadow-2xl">
+      <div id="modalAuthor" class="text-teal-400 font-bold text-lg mb-4"></div>
+      <div id="modalText" class="text-3xl font-bold leading-relaxed text-white"></div>
+      <div class="text-right text-slate-400 text-sm mt-8">點擊任意處關閉放大</div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx14Fb7js6YGy5ik8iEJvX9Gq9xf-rNwng8mBE9uCRCbdF1eDfX4F_EOrN3cz9N-vpg/exec';
+
+    let currentPass = '';
+    let currentTab = 0;
+    let allRecords = [];
+    let hiddenIds = new Set();
+
+    const SLIDES = [
+      {
+        badge: 'Q1 教師螢幕足跡統計',
+        title: '在場老師平均每天花多少時間在螢幕前？',
+        prompt: '老師的每日螢幕時數往往比學生還長！從我們自己對「下班後訊息通知」的焦慮感，我們該如何理解並引導學生的數位使用習慣？'
+      },
+      {
+        badge: 'Q2 教學與行政高頻工具文字雲',
+        title: '大家日常最離不開的數位工具排行榜',
+        prompt: '看看文字雲中字體最大的工具：哪些是消耗我們時間的「通訊行政黑洞」，哪些是真正幫我們省力的「備課神隊友」？'
+      },
+      {
+        badge: 'Q3 生成式 AI 協作光譜',
+        title: '老師們都在哪些場景使用生成式 AI？',
+        options: [
+          '備課與教材：產出教案大綱、設計學習單、改寫文本或找點子',
+          '命題與評量：幫忙出選擇題、設計素養題幹或擬定評量規準',
+          '行政與公關：撰寫計畫書、活動新聞稿、會議摘要或溝通草稿',
+          '多媒體與互動：製作簡報、生圖、做教學短影音或寫互動網頁',
+          '測試與防弊：把學生作業丟進去測「是不是 AI 寫的」，或測試考題',
+          '情緒樹洞與生活：壓力大時找它討拍、規劃旅遊或解決生活瑣事',
+          '觀望與卻步：帳號有開但很少用、覺得指令難下或擔心出錯乾脆不用'
+        ],
+        prompt: '當「老師用 AI 出題與批改、學生用 AI 寫作業」成為常態時，我們在課堂上設計的作業與評量方式需要做什麼樣的轉型？'
+      },
+      {
+        badge: 'Q4 教育現場資安邊界',
+        title: '大家通常怎麼把教學或學生資料餵給 AI？',
+        options: [
+          '為了省時或讓分析更精準，會直接貼上完整檔案（含學生姓名、座號或未公開校務數據）',
+          '視情況而定，覺得不是機密或一般作業就會直接貼上',
+          '習慣先做「去識別化」（把學生姓名改成代號、移除敏感個資）再輸入',
+          '幾乎不在公開版 AI 工具輸入任何與學生、班級或校務有關的資料'
+        ],
+        prompt: '如果我們把整份學生的「學習歷程檔案」或「國文作文」直接貼進公開版 AI 批改，可能會有哪些隱私與著作權風險？該如何建立科內去識別化 SOP？'
+      },
+      {
+        badge: 'Q5 知識把關與 AI 幻覺',
+        title: '面對 AI 產出的教材或典故，大家如何把關？',
+        options: [
+          '看起來很順暢合理，稍微修改語氣就直接放進簡報或講義',
+          '覺得哪裡怪怪的，會換個提示詞（Prompt）叫 AI 重新檢查一次',
+          '打開 Google 搜尋其他網頁、新聞或維基百科交叉比對',
+          '一定會翻閱教科書、教師用書或權威資料庫核對原文與出處'
+        ],
+        prompt: 'AI 非常擅長「一本正經編造古文出處或數據」。在資訊爆炸的時代，老師最核心的專業價值如何從「知識傳遞者」轉型為「思辨與查證引導者」？'
+      },
+      {
+        badge: 'Q6 夥伴真實經驗交流牆',
+        title: '在場老師的 AI 省時妙招與翻車實錄',
+        prompt: '點擊任一張卡片可放大投影共讀！請現場 2～3 位夥伴分享自己最驚豔或最哭笑不得的 AI 實戰經歷。'
+      }
+    ];
+
+    function login() {
+      const val = document.getElementById('passInput').value;
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.innerText = '連線驗證中...';
+
+      fetch(`${GAS_API_URL}?pass=${encodeURIComponent(val)}&role=teacher`, { redirect: 'follow' })
+        .then(r => r.json())
+        .then(res => {
+          btn.disabled = false;
+          btn.innerText = '進入研習控制台';
+          if (res.status === 'unauthorized') {
+            alert('密碼錯誤！');
+          } else {
+            currentPass = val;
+            document.getElementById('authModal').classList.add('hidden');
+            allRecords = res.records;
+            document.getElementById('totalCount').innerText = res.total;
+            renderSlide();
+            setInterval(fetchData, 6000);
+          }
+        })
+        .catch(() => {
+          btn.disabled = false;
+          btn.innerText = '進入研習控制台';
+          alert('無法連線至 GAS API，請確認已部署最新版本！');
+        });
+    }
+
+    function fetchData() {
+      if (!currentPass) return;
+      fetch(`${GAS_API_URL}?pass=${encodeURIComponent(currentPass)}&role=teacher`, { redirect: 'follow' })
+        .then(r => r.json())
+        .then(res => {
+          if (res.status === 'success') {
+            allRecords = res.records;
+            document.getElementById('totalCount').innerText = res.total;
+            renderSlide();
+          }
+        });
+    }
+
+    function switchTab(idx) { currentTab = idx; renderSlide(); }
+    function prevTab() { if (currentTab > 0) switchTab(currentTab - 1); }
+    function nextTab() { if (currentTab < SLIDES.length - 1) switchTab(currentTab + 1); }
+
+    function renderSlide() {
+      SLIDES.forEach((_, i) => {
+        const btn = document.getElementById('tab' + i);
+        btn.className = i === currentTab
+          ? 'tab-btn px-4 py-2 rounded-xl font-black text-sm bg-teal-400 text-slate-950 shadow'
+          : 'tab-btn px-4 py-2 rounded-xl font-bold text-sm text-slate-400 hover:bg-slate-800';
+      });
+      document.getElementById('pageIndicator').innerText = `${currentTab + 1} / ${SLIDES.length}`;
+
+      const slide = SLIDES[currentTab];
+      document.getElementById('discussionPrompt').innerText = slide.prompt;
+      const area = document.getElementById('contentArea');
+      const total = allRecords.length;
+
+      if (currentTab === 0) {
+        let sumMins = 0;
+        const buckets = {
+          '3 小時以下': 0,
+          '3 ～ 6 小時': 0,
+          '6 ～ 9 小時': 0,
+          '9 ～ 12 小時': 0,
+          '12 小時以上（重度數位工作）': 0
+        };
+        allRecords.forEach(r => {
+          const m = r.totalMinutes || 0;
+          sumMins += m;
+          if (m < 180) buckets['3 小時以下']++;
+          else if (m < 360) buckets['3 ～ 6 小時']++;
+          else if (m < 540) buckets['6 ～ 9 小時']++;
+          else if (m < 720) buckets['9 ～ 12 小時']++;
+          else buckets['12 小時以上（重度數位工作）']++;
+        });
+
+        const avgMins = total > 0 ? Math.round(sumMins / total) : 0;
+        const avgH = Math.floor(avgMins / 60);
+        const avgM = avgMins % 60;
+
+        let barsHtml = '';
+        Object.keys(buckets).forEach(label => {
+          const count = buckets[label];
+          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+          barsHtml += `
+            <div class="mb-4">
+              <div class="flex justify-between text-base font-bold mb-1">
+                <span>${label}</span>
+                <span class="text-teal-400">${count} 人 <span class="text-slate-400 text-sm">(${pct}%)</span></span>
+              </div>
+              <div class="w-full bg-slate-800 h-6 rounded-full overflow-hidden p-1">
+                <div class="bar-fill bg-gradient-to-r from-teal-500 to-emerald-400 h-full rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>`;
+        });
+
+        area.innerHTML = `
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+              <div>
+                <span class="inline-block bg-teal-500/20 text-teal-300 border border-teal-500/30 text-xs font-bold px-3 py-1 rounded-full mb-2">${slide.badge}</span>
+                <h2 class="text-3xl font-black">${slide.title}</h2>
+              </div>
+              <div class="bg-gradient-to-br from-teal-500/20 to-emerald-500/10 border border-teal-400/50 px-6 py-4 rounded-2xl text-right">
+                <div class="text-xs font-bold text-teal-300 tracking-wider">全場教師每日平均螢幕時間</div>
+                <div class="text-4xl font-black text-teal-400 mt-1">${avgH} <span class="text-lg">小時</span> ${avgM} <span class="text-lg">分</span></div>
+              </div>
+            </div>
+            <div>${barsHtml}</div>
+          </div>`;
+      }
+      else if (currentTab === 1) {
+        const freq = {};
+        allRecords.forEach(r => {
+          (r.q2Apps || []).forEach(app => {
+            const key = app.trim();
+            if (key) freq[key] = (freq[key] || 0) + 1;
+          });
+        });
+
+        const entries = Object.entries(freq).sort((a, b) => b[1] - a[1]);
+        const maxCount = entries.length > 0 ? entries[0][1] : 1;
+        const colors = ['text-teal-400', 'text-amber-400', 'text-cyan-400', 'text-emerald-400', 'text-rose-400', 'text-indigo-300'];
+
+        let cloudHtml = '';
+        if (entries.length === 0) {
+          cloudHtml = '<p class="text-slate-500 py-16 text-center w-full">等待老師們輸入最常用的工具...</p>';
+        } else {
+          const shuffled = [...entries].sort(() => 0.5 - Math.random());
+          shuffled.forEach(([word, count], idx) => {
+            const ratio = count / maxCount;
+            const fontSize = Math.round(18 + ratio * 46);
+            const color = colors[idx % colors.length];
+            cloudHtml += `
+              <span title="共有 ${count} 位老師列入前三名" class="cloud-tag inline-flex items-baseline gap-1.5 px-4 py-2 rounded-2xl bg-slate-800/70 border border-slate-700/60 font-black ${color}" style="font-size: ${fontSize}px;">
+                ${word}
+                <span class="text-xs font-bold text-slate-400">(${count})</span>
+              </span>`;
+          });
+        }
+
+        area.innerHTML = `
+          <div>
+            <span class="inline-block bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-bold px-3 py-1 rounded-full mb-2">${slide.badge}</span>
+            <h2 class="text-3xl font-black mb-6">${slide.title}</h2>
+            <div class="min-h-[300px] bg-slate-950/60 border border-slate-800 rounded-3xl p-8 flex flex-wrap items-center justify-center gap-4">
+              ${cloudHtml}
+            </div>
+          </div>`;
+      }
+      else if (currentTab >= 2 && currentTab <= 4) {
+        const keyMap = { 2: 'q3AiUses', 3: 'q4Privacy', 4: 'q5Verify' };
+        const dataKey = keyMap[currentTab];
+        const counts = {};
+        slide.options.forEach(opt => counts[opt] = 0);
+
+        allRecords.forEach(r => {
+          const val = r[dataKey];
+          if (Array.isArray(val)) {
+            val.forEach(v => { if (counts[v] !== undefined) counts[v]++; });
+          } else if (counts[val] !== undefined) {
+            counts[val]++;
+          }
+        });
+
+        let barsHtml = '';
+        slide.options.forEach(opt => {
+          const count = counts[opt];
+          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+          barsHtml += `
+            <div class="mb-4">
+              <div class="flex justify-between text-base font-bold mb-1">
+                <span>${opt}</span>
+                <span class="text-teal-400 shrink-0 ml-4">${count} 人 <span class="text-slate-400 text-sm">(${pct}%)</span></span>
+              </div>
+              <div class="w-full bg-slate-800 h-6 rounded-full overflow-hidden p-1">
+                <div class="bar-fill bg-gradient-to-r from-indigo-500 to-teal-400 h-full rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>`;
+        });
+
+        area.innerHTML = `
+          <div>
+            <span class="inline-block bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold px-3 py-1 rounded-full mb-2">${slide.badge}</span>
+            <h2 class="text-3xl font-black mb-6">${slide.title}</h2>
+            <div>${barsHtml}</div>
+          </div>`;
+      }
+      else {
+        let cardsHtml = allRecords.filter(r => !hiddenIds.has(r.id) && r.q6Reflection).map(r => `
+          <div onclick="openQuote('${r.studentId}', \`${r.q6Reflection.replace(/`/g, '')}\`)" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 hover:border-teal-400 p-5 rounded-2xl cursor-pointer transition relative group">
+            <button onclick="event.stopPropagation(); hideCard(${r.id})" class="hidden group-hover:block absolute top-3 right-3 text-xs bg-slate-900 text-slate-400 hover:text-rose-400 px-2 py-1 rounded">隱藏</button>
+            <div class="text-xs font-bold text-teal-400 mb-2">#${r.id} ${r.studentId}（每日 ${r.q1Display}）</div>
+            <p class="text-base text-slate-100 leading-relaxed line-clamp-4">${r.q6Reflection}</p>
+          </div>
+        `).join('');
+
+        if (!cardsHtml) cardsHtml = '<p class="text-slate-500 col-span-3 text-center py-12">尚無留言，等待夥伴送出中...</p>';
+
+        area.innerHTML = `
+          <div>
+            <span class="inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-3 py-1 rounded-full mb-2">${slide.badge}</span>
+            <h2 class="text-3xl font-black mb-6">${slide.title}</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-h-[400px] overflow-y-auto pr-2">${cardsHtml}</div>
+          </div>`;
+      }
+    }
+
+    function openQuote(author, text) {
+      document.getElementById('modalAuthor').innerText = `分享者：${author}`;
+      document.getElementById('modalText').innerText = text;
+      document.getElementById('quoteModal').classList.remove('hidden');
+    }
+
+    function hideCard(id) { hiddenIds.add(id); renderSlide(); }
+
+    function resetClass() {
+      if (confirm('確定要清空「教師版調查紀錄」分頁內的所有資料嗎？（建議先在試算表複製分頁備份後再清空）')) {
+        fetch(`${GAS_API_URL}?pass=${encodeURIComponent(currentPass)}&role=teacher&action=clear`, { redirect: 'follow' })
+          .then(() => fetchData());
+      }
+    }
+  </script>
+</body>
+</html>

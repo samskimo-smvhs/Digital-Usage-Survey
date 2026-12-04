@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教師數位足跡 × 生成式 AI 教學探索</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans TC', sans-serif; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); min-height: 100vh; }
+    .choice-card input:checked + div {
+      border-color: #0d9488;
+      background-color: #f0fdfa;
+      color: #115e59;
+      font-weight: 700;
+      transform: scale(1.01);
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.2);
+    }
+    .choice-card div { transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes slideIn {
+      0% { opacity: 0; transform: translateX(18px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    .step-anim { animation: slideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between pb-10">
+
+  <!-- 頂部即時進度條 -->
+  <div id="topProgressWrap" class="hidden fixed top-0 left-0 right-0 bg-slate-900/90 backdrop-blur border-b border-slate-800 z-50 px-4 py-3">
+    <div class="max-w-md mx-auto">
+      <div class="flex justify-between items-center text-xs font-bold text-slate-300 mb-1.5">
+        <span id="stepBadge" class="text-teal-400">第 1 題 / 共 6 題</span>
+        <span id="stepPercent">17%</span>
+      </div>
+      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-teal-400 via-emerald-400 to-amber-400 transition-all duration-300" style="width: 17%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-md w-full mx-auto px-4 pt-6 flex-1 flex flex-col justify-center">
+
+    <!-- Step 0：教師版情境開場頁 -->
+    <div id="step0" class="step-anim bg-slate-900 border border-slate-700/80 rounded-3xl overflow-hidden shadow-2xl">
+      <div class="relative w-full bg-slate-950">
+        <img
+          src="https://lh3.googleusercontent.com/d/1tAhC6IMVIGkvjOMiarXnWgUyLRPV64Jf"
+          onerror="this.src='https://drive.google.com/thumbnail?id=1tAhC6IMVIGkvjOMiarXnWgUyLRPV64Jf&sz=w1000'"
+          alt="教師數位與 AI 探索"
+          class="w-full max-h-[48vh] object-cover object-top"
+        >
+        <div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-900 to-transparent"></div>
+      </div>
+
+      <div class="p-6 pt-2 text-white">
+        <div class="inline-block bg-teal-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full mb-2 tracking-wider">EDUCATOR AI & DIGITAL PULSE</div>
+        <h1 class="text-2xl font-black mb-2">教師的一日數位與 AI 現場</h1>
+        <p class="text-slate-300 text-sm leading-relaxed mb-5">
+          在把 AI 帶進教室之前，先盤點我們自己的數位與 AI 協作日常！完成 6 題探索，立即生成你的「教學數位體質診斷卡」。
+        </p>
+
+        <div class="mb-5">
+          <label class="block text-xs font-bold text-slate-400 mb-1.5">🏷️ 科別 / 學校或暱稱（選填，預設匿名）</label>
+          <input type="text" id="studentId" placeholder="例如：國文科 / 三民家商 / 匿名" class="w-full px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-teal-400 text-sm">
+        </div>
+
+        <button type="button" onclick="goStep(1)" class="w-full bg-gradient-to-r from-teal-400 to-emerald-400 hover:from-teal-300 hover:to-emerald-300 text-slate-950 font-black py-4 rounded-2xl shadow-lg shadow-teal-500/20 transition text-base">
+          開始盤點教學數位足跡 →
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 1：Q1 每日螢幕時間（含手機+電腦） -->
+    <div id="step1" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-teal-100 text-teal-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q1 教師螢幕足跡</span>
+      <h2 class="font-black text-xl mb-2 leading-snug">扣除睡眠，你平均每天花多少時間在「手機＋電腦螢幕」？</h2>
+      <p class="text-xs text-slate-500 mb-6">包含備課、處理行政、回 LINE 訊息與個人休閒（已設 24 小時防呆上限）</p>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="flex-1 relative">
+          <input type="number" id="q1Hours" min="0" max="24" placeholder="0" oninput="validateTime()" class="w-full px-4 py-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-center text-2xl font-black text-teal-700 focus:bg-white focus:outline-none focus:border-teal-500">
+          <span class="block text-center text-xs font-bold text-slate-400 mt-1.5">小時 (0~24)</span>
+        </div>
+        <span class="font-black text-slate-300 text-2xl pb-5">:</span>
+        <div class="flex-1 relative">
+          <input type="number" id="q1Mins" min="0" max="59" placeholder="0" oninput="validateTime()" class="w-full px-4 py-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-center text-2xl font-black text-teal-700 focus:bg-white focus:outline-none focus:border-teal-500">
+          <span class="block text-center text-xs font-bold text-slate-400 mt-1.5">分鐘 (0~59)</span>
+        </div>
+      </div>
+
+      <p id="timeWarning" class="hidden text-rose-500 text-xs font-bold mb-4 bg-rose-50 p-3 rounded-xl">⚠️ 老師辛苦了，但一天只有 24 小時喔！請重新輸入合理時數。</p>
+
+      <div class="flex gap-3 mt-8">
+        <button type="button" onclick="goStep(0)" class="px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 返回</button>
+        <button type="button" onclick="nextFromQ1()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-black py-3.5 rounded-2xl shadow-md transition">下一題 →</button>
+      </div>
+    </div>
+
+    <!-- Step 2：Q2 教學與行政高頻工具 Top 3 -->
+    <div id="step2" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-teal-100 text-teal-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q2 數位生態系</span>
+      <h2 class="font-black text-xl mb-2 leading-snug">在備課、校務與日常中，你每天最離不開的前 3 個工具或 App？</h2>
+      <p class="text-xs text-slate-500 mb-5">例如：LINE、Canva、ChatGPT、Gemini、NotebookLM、Google 雲端...</p>
+
+      <div class="space-y-3 mb-6">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-full bg-amber-400 text-slate-950 font-black flex items-center justify-center text-sm shrink-0">1</span>
+          <input type="text" id="app1" placeholder="最常開啟的第 1 名工具" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-teal-500 text-sm font-bold">
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-black flex items-center justify-center text-sm shrink-0">2</span>
+          <input type="text" id="app2" placeholder="第 2 名工具" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-teal-500 text-sm font-bold">
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-full bg-orange-200 text-orange-800 font-black flex items-center justify-center text-sm shrink-0">3</span>
+          <input type="text" id="app3" placeholder="第 3 名工具" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-teal-500 text-sm font-bold">
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <button type="button" onclick="goStep(1)" class="px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 上一題</button>
+        <button type="button" onclick="nextFromQ2()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-black py-3.5 rounded-2xl shadow-md transition">下一題 →</button>
+      </div>
+    </div>
+
+    <!-- Step 3：Q3 生成式 AI 教學與生活光譜（複選） -->
+    <div id="step3" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-indigo-100 text-indigo-700 text-xs font-black px-3 py-1 rounded-full mb-3">Q3 AI 協作光譜（可複選）</span>
+      <h2 class="font-black text-xl mb-4 leading-snug">老實說，你目前在工作或生活上都怎麼運用生成式 AI？</h2>
+
+      <div class="space-y-2.5 mb-6 max-h-[52vh] overflow-y-auto pr-1" id="q3Group"></div>
+
+      <div class="flex gap-3">
+        <button type="button" onclick="goStep(2)" class="px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 上一題</button>
+        <button type="button" onclick="nextFromQ3()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-black py-3.5 rounded-2xl shadow-md transition">下一題 →</button>
+      </div>
+    </div>
+
+    <!-- Step 4：Q4 資料與個資邊界（單選，自動跳下一題） -->
+    <div id="step4" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q4 教育資安邊界（單選）</span>
+      <h2 class="font-black text-xl mb-4 leading-snug">為了讓 AI 幫忙改作文、分析成績或寫計畫，你通常怎麼提供素材？</h2>
+
+      <div class="space-y-3 mb-6" id="q4Group"></div>
+
+      <div class="flex justify-start">
+        <button type="button" onclick="goStep(3)" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 上一題</button>
+      </div>
+    </div>
+
+    <!-- Step 5：Q5 AI 幻覺與專業核對（單選，自動跳下一題） -->
+    <div id="step5" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q5 知識把關習慣（單選）</span>
+      <h2 class="font-black text-xl mb-4 leading-snug">當 AI 產出一段看似專業的知識、典故出處或教案內容時，你的下一步通常是？</h2>
+
+      <div class="space-y-3 mb-6" id="q5Group"></div>
+
+      <div class="flex justify-start">
+        <button type="button" onclick="goStep(4)" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 上一題</button>
+      </div>
+    </div>
+
+    <!-- Step 6：Q6 實戰經驗與省思 -->
+    <div id="step6" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q6 最後一題・教學現場交流</span>
+      <h2 class="font-black text-xl mb-2 leading-snug">分享一個你在教學或行政上用 AI「省下大把時間」，或是「大翻車／覺得毛毛的」真實經驗：</h2>
+      <p class="text-xs text-slate-500 mb-4">你的經驗將匿名呈現在投影幕的共備交流牆上！</p>
+
+      <textarea id="q6" rows="4" placeholder="例如：請 AI 幫我出閱讀測驗超快，但發現它自己編了一段古文典故..." class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:bg-white focus:outline-none focus:border-teal-500 text-sm mb-6"></textarea>
+
+      <div class="flex gap-3">
+        <button type="button" onclick="goStep(5)" class="px-5 py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 上一題</button>
+        <button type="button" id="submitBtn" onclick="submitAll()" class="flex-1 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-black py-4 rounded-2xl shadow-lg shadow-teal-500/30 transition text-base">
+          生成我的教學體質卡 ✨
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 7：教師專屬 AI 數位體質診斷卡 -->
+    <div id="resultCard" class="hidden step-anim mt-2">
+      <div class="bg-slate-900 text-white rounded-3xl p-7 shadow-2xl border border-slate-700 relative overflow-hidden">
+        <div class="flex justify-between items-center mb-4">
+          <span class="bg-teal-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full">✓ 已同步至研習大螢幕</span>
+          <span class="text-xs text-slate-400 font-bold">教師專屬診斷報告</span>
+        </div>
+
+        <div class="text-slate-400 text-xs font-bold mb-1">你的數位與 AI 教學體質稱號</div>
+        <h2 id="personaTitle" class="text-2xl font-black text-amber-400 mb-3"></h2>
+        <p id="personaDesc" class="text-sm text-slate-300 leading-relaxed mb-6 bg-slate-800/80 p-4 rounded-2xl border border-slate-700"></p>
+
+        <h3 class="text-sm font-black text-teal-300 tracking-wider mb-3">💡 給您的教學賦能與防護建議</h3>
+        <ul id="adviceList" class="space-y-3 text-sm text-slate-100"></ul>
+
+        <div class="mt-6 pt-4 border-t border-slate-800 text-center text-xs text-slate-400">
+          歡迎截圖保存，並抬頭看看全場夥伴的數據分布！
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx14Fb7js6YGy5ik8iEJvX9Gq9xf-rNwng8mBE9uCRCbdF1eDfX4F_EOrN3cz9N-vpg/exec';
+
+    const Q3_OPTIONS = [
+      '備課與教材：產出教案大綱、設計學習單、改寫文本或找點子',
+      '命題與評量：幫忙出選擇題、設計素養題幹或擬定評量規準',
+      '行政與公關：撰寫計畫書、活動新聞稿、會議摘要或溝通草稿',
+      '多媒體與互動：製作簡報、生圖、做教學短影音或寫互動網頁',
+      '測試與防弊：把學生作業丟進去測「是不是 AI 寫的」，或測試考題',
+      '情緒樹洞與生活：壓力大時找它討拍、規劃旅遊或解決生活瑣事',
+      '觀望與卻步：帳號有開但很少用、覺得指令難下或擔心出錯乾脆不用'
+    ];
+
+    const Q4_OPTIONS = [
+      '為了省時或讓分析更精準，會直接貼上完整檔案（含學生姓名、座號或未公開校務數據）',
+      '視情況而定，覺得不是機密或一般作業就會直接貼上',
+      '習慣先做「去識別化」（把學生姓名改成代號、移除敏感個資）再輸入',
+      '幾乎不在公開版 AI 工具輸入任何與學生、班級或校務有關的資料'
+    ];
+
+    const Q5_OPTIONS = [
+      '看起來很順暢合理，稍微修改語氣就直接放進簡報或講義',
+      '覺得哪裡怪怪的，會換個提示詞（Prompt）叫 AI 重新檢查一次',
+      '打開 Google 搜尋其他網頁、新聞或維基百科交叉比對',
+      '一定會翻閱教科書、教師用書或權威資料庫核對原文與出處'
+    ];
+
+    function renderChoices(containerId, name, type, list, autoNextStep) {
+      const box = document.getElementById(containerId);
+      list.forEach(item => {
+        const autoAttr = autoNextStep ? `onchange="setTimeout(() => goStep(${autoNextStep}), 260)"` : '';
+        box.innerHTML += `
+          <label class="choice-card block cursor-pointer">
+            <input type="${type}" name="${name}" value="${item}" class="hidden" ${autoAttr}>
+            <div class="px-4 py-3.5 rounded-2xl border-2 border-slate-100 bg-slate-50 text-sm hover:bg-slate-100 leading-snug">${item}</div>
+          </label>`;
+      });
+    }
+
+    renderChoices('q3Group', 'q3', 'checkbox', Q3_OPTIONS, null);
+    renderChoices('q4Group', 'q4', 'radio', Q4_OPTIONS, 5);
+    renderChoices('q5Group', 'q5', 'radio', Q5_OPTIONS, 6);
+
+    function goStep(stepNum) {
+      for (let i = 0; i <= 6; i++) {
+        document.getElementById('step' + i).classList.add('hidden');
+      }
+      document.getElementById('resultCard').classList.add('hidden');
+
+      const progressWrap = document.getElementById('topProgressWrap');
+      if (stepNum >= 1 && stepNum <= 6) {
+        progressWrap.classList.remove('hidden');
+        document.body.classList.add('pt-14');
+        const pct = Math.round((stepNum / 6) * 100);
+        document.getElementById('stepBadge').innerText = `第 ${stepNum} 題 / 共 6 題`;
+        document.getElementById('stepPercent').innerText = `${pct}%`;
+        document.getElementById('progressBar').style.width = `${pct}%`;
+      } else {
+        progressWrap.classList.add('hidden');
+        document.body.classList.remove('pt-14');
+      }
+
+      document.getElementById('step' + stepNum).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function validateTime() {
+      const h = parseInt(document.getElementById('q1Hours').value) || 0;
+      const m = parseInt(document.getElementById('q1Mins').value) || 0;
+      const warn = document.getElementById('timeWarning');
+      const totalMins = h * 60 + m;
+      if (h < 0 || m < 0 || m > 59 || totalMins > 1440) {
+        warn.classList.remove('hidden');
+        return false;
+      }
+      warn.classList.add('hidden');
+      return true;
+    }
+
+    function nextFromQ1() {
+      if (document.getElementById('q1Hours').value === '' && document.getElementById('q1Mins').value === '') {
+        alert('請先輸入您的每日平均螢幕時間喔！');
+        return;
+      }
+      if (!validateTime()) return;
+      goStep(2);
+    }
+
+    function nextFromQ2() {
+      if (!document.getElementById('app1').value.trim() || !document.getElementById('app2').value.trim() || !document.getElementById('app3').value.trim()) {
+        alert('請填滿最常使用的 3 個數位工具或 App 再前進喔！');
+        return;
+      }
+      goStep(3);
+    }
+
+    function nextFromQ3() {
+      if (document.querySelectorAll('input[name="q3"]:checked').length === 0) {
+        alert('請至少勾選一項喔（若較少使用可選「觀望與卻步」）！');
+        return;
+      }
+      goStep(4);
+    }
+
+    function normalizeAppName(raw) {
+      const s = raw.trim();
+      const lower = s.toLowerCase();
+      if (['line'].includes(lower)) return 'LINE';
+      if (['canva'].includes(lower)) return 'Canva';
+      if (['chatgpt', 'gpt'].includes(lower)) return 'ChatGPT';
+      if (['gemini'].includes(lower)) return 'Gemini';
+      if (['notebooklm', 'notebook lm'].includes(lower)) return 'NotebookLM';
+      if (['yt', 'youtube'].includes(lower)) return 'YouTube';
+      if (['ig', 'instagram'].includes(lower)) return 'IG';
+      if (['fb', 'facebook'].includes(lower)) return 'Facebook';
+      if (['google drive', '雲端硬碟', 'google雲端'].includes(lower)) return 'Google 雲端硬碟';
+      return s;
+    }
+
+    function generateTeacherDiagnosis(totalMins, q3, q4, q5) {
+      let title = '';
+      let desc = '';
+      const tips = [];
+
+      const highTime = totalMins >= 480; // 8小時以上
+      const goodPrivacy = q4.includes('去識別化') || q4.includes('幾乎不在公開版');
+      const goodVerify = q5.includes('教科書') || q5.includes('Google');
+      const isBeginner = q3.some(x => x.includes('觀望與卻步'));
+
+      if (goodPrivacy && goodVerify && !isBeginner) {
+        title = '🧭 沉穩領航・人機協作掌舵手';
+        desc = '您具備高度的教育資安意識與文本核對習慣，能穩健駕馭 AI 為備課與行政賦能，是帶領學生建立 AI 素養的最佳典範！';
+      } else if (isBeginner) {
+        title = '🌱 謹慎觀望・穩健守護派教師';
+        desc = '您對新科技保持審慎距離、重視知識的正確性。不需要一次學會所有工具，只要從一個能幫您省下 10 分鐘行政瑣事的小任務開始即可。';
+      } else if (highTime) {
+        title = '🔋 數位超載・螢幕馬拉松選手';
+        desc = '您每天超過 1/3 的時間都在處理螢幕上的備課與行政訊息！善用數位工具提升效率的同時，也要記得幫自己設定數位下班界線。';
+      } else {
+        title = '⚡ 高效外掛・全方位 AI 魔法師';
+        desc = '您已經把 AI 融入備課、命題與日常協作中！只要再補強一點「學生個資脫敏」或「教科書出處核對」，就能發揮最大教學戰力。';
+      }
+
+      if (highTime) {
+        tips.push('⏳ **數位減壓界線**：教師的工作訊息容易無止盡延伸，建議設定晚上特定時段開啟「勿擾模式」，把專注力與休息還給自己。');
+      } else {
+        tips.push('⏳ **健康數位節奏**：您的每日螢幕總時數控制得相當穩健，能有效區隔工作與生活空間。');
+      }
+
+      if (!goodPrivacy) {
+        tips.push('🔒 **教育現場個資防護**：公開版 AI 可能會將對話內容納入模型訓練，批改作文或分析成績前，務必先將「學生姓名、座號、學校敏感數據」替換為代號再貼上！');
+      } else {
+        tips.push('🔒 **資安把關典範**：您對學生隱私與未公開資料具備極佳的邊界感，這也是帶領學生認識數位足跡時最棒的身教。');
+      }
+
+      if (!goodVerify) {
+        tips.push('🔍 **防範 AI 幻覺進教材**：AI 語氣越自信、越容易編造不存在的典故或文獻出處，製作講義與命題時，務必回歸教科書與權威資料庫做最終確認。');
+      } else {
+        tips.push('📚 **文本核對精神**：您堅持回歸權威資料與文本把關的習慣，正是 AI 時代最無可替代的教師專業價值。');
+      }
+
+      document.getElementById('personaTitle').innerText = title;
+      document.getElementById('personaDesc').innerText = desc;
+      document.getElementById('adviceList').innerHTML = tips.map(t => `<li class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/70 leading-relaxed">${t.replace(/\*\*(.*?)\*\*/g, '<strong class="text-teal-300">$1</strong>')}</li>`).join('');
+    }
+
+    function submitAll() {
+      const q6Text = document.getElementById('q6').value.trim();
+      if (!q6Text) {
+        alert('請寫下一句您的實戰經驗或省思再送出喔！');
+        return;
+      }
+
+      const h = parseInt(document.getElementById('q1Hours').value) || 0;
+      const m = parseInt(document.getElementById('q1Mins').value) || 0;
+      const totalMinutes = h * 60 + m;
+      const q1Display = `${h} 小時 ${m} 分`;
+
+      const apps = [
+        normalizeAppName(document.getElementById('app1').value),
+        normalizeAppName(document.getElementById('app2').value),
+        normalizeAppName(document.getElementById('app3').value)
+      ].filter(Boolean);
+
+      const q3Checked = Array.from(document.querySelectorAll('input[name="q3"]:checked')).map(el => el.value);
+      const q4Val = document.querySelector('input[name="q4"]:checked').value;
+      const q5Val = document.querySelector('input[name="q5"]:checked').value;
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerText = '正在生成您的教學體質卡...';
+
+      const payload = {
+        role: 'teacher', // 標記為教師版，寫入「教師版調查紀錄」分頁
+        studentId: document.getElementById('studentId').value.trim() || '匿名教師',
+        totalMinutes: totalMinutes,
+        q1Display: q1Display,
+        q2Apps: apps,
+        q3AiUses: q3Checked,
+        q4Privacy: q4Val,
+        q5Verify: q5Val,
+        q6Reflection: q6Text
+      };
+
+      fetch(GAS_API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).then(() => {
+        generateTeacherDiagnosis(totalMinutes, q3Checked, q4Val, q5Val);
+        document.getElementById('step6').classList.add('hidden');
+        document.getElementById('topProgressWrap').classList.add('hidden');
+        document.body.classList.remove('pt-14');
+        document.getElementById('resultCard').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }).catch(() => {
+        alert('網路連線異常，請再試一次！');
+        btn.disabled = false;
+        btn.innerText = '生成我的教學體質卡 ✨';
+      });
+    }
+  </script>
+</body>
+</html>
