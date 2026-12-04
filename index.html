@@ -7,131 +7,181 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Noto Sans TC', sans-serif; background: linear-gradient(135deg, #f0f4ff 0%, #f8fafc 100%); }
+    body { font-family: 'Noto Sans TC', sans-serif; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); min-height: 100vh; }
     .choice-card input:checked + div {
       border-color: #3b82f6;
       background-color: #eff6ff;
       color: #1d4ed8;
       font-weight: 700;
       transform: scale(1.01);
-      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
     }
     .choice-card div { transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.92) translateY(15px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
+    @keyframes slideIn {
+      0% { opacity: 0; transform: translateX(18px); }
+      100% { opacity: 1; transform: translateX(0); }
     }
-    .animate-pop { animation: popIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .step-anim { animation: slideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   </style>
 </head>
-<body class="text-slate-800 pb-16">
+<body class="text-slate-800 flex flex-col justify-between pb-10">
 
-  <!-- 頂部即時作答進度條 -->
-  <div class="fixed top-0 left-0 right-0 h-1.5 bg-slate-200 z-50">
-    <div id="progressBar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-amber-400 transition-all duration-300" style="width: 15%"></div>
+  <!-- 頂部即時進度條 -->
+  <div id="topProgressWrap" class="hidden fixed top-0 left-0 right-0 bg-slate-900/90 backdrop-blur border-b border-slate-800 z-50 px-4 py-3">
+    <div class="max-w-md mx-auto">
+      <div class="flex justify-between items-center text-xs font-bold text-slate-300 mb-1.5">
+        <span id="stepBadge" class="text-amber-400">STEP 1 / 6</span>
+        <span id="stepPercent">17%</span>
+      </div>
+      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-400 to-amber-400 transition-all duration-300" style="width: 17%"></div>
+      </div>
+    </div>
   </div>
 
-  <div class="max-w-lg mx-auto px-4 pt-8">
-    <!-- 封面標題卡 -->
-    <div class="bg-slate-900 text-white rounded-3xl p-6 mb-6 shadow-xl relative overflow-hidden">
-      <div class="absolute -right-6 -top-6 w-28 h-28 bg-blue-500/20 rounded-full blur-xl"></div>
-      <span class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full mb-2 tracking-wider">DIGITAL & AI CHECKUP</span>
-      <h1 class="text-2xl font-black mb-2">你的一日數位與 AI 世界</h1>
-      <p class="text-slate-300 text-sm leading-relaxed">
-        打開手機「螢幕使用時間」對照真實數據，完成 6 題探索，系統將為你生成專屬的「數位與 AI 體質健檢卡」！
-      </p>
+  <div class="max-w-md w-full mx-auto px-4 pt-6 flex-1 flex flex-col justify-center">
+
+    <!-- Step 0：情境大圖開場頁 -->
+    <div id="step0" class="step-anim bg-slate-900 border border-slate-700/80 rounded-3xl overflow-hidden shadow-2xl">
+      <div class="relative w-full bg-slate-950">
+        <img
+          src="https://lh3.googleusercontent.com/d/1tAhC6IMVIGkvjOMiarXnWgUyLRPV64Jf"
+          onerror="this.src='https://drive.google.com/thumbnail?id=1tAhC6IMVIGkvjOMiarXnWgUyLRPV64Jf&sz=w1000'"
+          alt="你的一日數位與 AI 世界"
+          class="w-full max-h-[52vh] object-cover object-top"
+        >
+        <div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-900 to-transparent"></div>
+      </div>
+
+      <div class="p-6 pt-2 text-white">
+        <div class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full mb-2 tracking-wider">DIGITAL & AI CHECKUP</div>
+        <h1 class="text-2xl font-black mb-2">你的一日數位與 AI 世界</h1>
+        <p class="text-slate-300 text-sm leading-relaxed mb-5">
+          打開手機「螢幕使用時間」對照真實紀錄，完成 6 題快問快答，系統將即時生成你的專屬「數位與 AI 體質健檢卡」！
+        </p>
+
+        <div class="mb-5">
+          <label class="block text-xs font-bold text-slate-400 mb-1.5">🏷️ 班級座號或暱稱（選填，預設匿名）</label>
+          <input type="text" id="studentId" placeholder="例如：服三和 01 或 匿名" class="w-full px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 text-sm">
+        </div>
+
+        <button type="button" onclick="goStep(1)" class="w-full bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-black py-4 rounded-2xl shadow-lg shadow-amber-500/20 transition text-base">
+          開始探索我的數據 →
+        </button>
+      </div>
     </div>
 
-    <!-- 填答表單區 -->
-    <form id="surveyForm" class="space-y-6">
-      <!-- 選填暱稱 -->
-      <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200/80">
-        <label class="block text-sm font-bold text-slate-700 mb-2">🏷️ 班級座號或暱稱（選填，預設匿名）</label>
-        <input type="text" id="studentId" placeholder="例如：服三和 01 或 匿名" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm">
+    <!-- Step 1：Q1 每日螢幕時間（數值防呆） -->
+    <div id="step1" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-blue-100 text-blue-700 text-xs font-black px-3 py-1 rounded-full mb-3">Q1 數位時間足跡</span>
+      <h2 class="font-black text-xl mb-2 leading-snug">打開手機「螢幕使用時間」，你這週平均每天用多久？</h2>
+      <p class="text-xs text-slate-500 mb-6">請直接輸入小時與分鐘（已設定 24 小時防呆上限）</p>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="flex-1 relative">
+          <input type="number" id="q1Hours" min="0" max="24" placeholder="0" oninput="validateTime()" class="w-full px-4 py-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-center text-2xl font-black text-blue-600 focus:bg-white focus:outline-none focus:border-blue-500">
+          <span class="block text-center text-xs font-bold text-slate-400 mt-1.5">小時 (0~24)</span>
+        </div>
+        <span class="font-black text-slate-300 text-2xl pb-5">:</span>
+        <div class="flex-1 relative">
+          <input type="number" id="q1Mins" min="0" max="59" placeholder="0" oninput="validateTime()" class="w-full px-4 py-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-center text-2xl font-black text-blue-600 focus:bg-white focus:outline-none focus:border-blue-500">
+          <span class="block text-center text-xs font-bold text-slate-400 mt-1.5">分鐘 (0~59)</span>
+        </div>
       </div>
 
-      <!-- Q1：每日螢幕時間（數值防呆） -->
-      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
-        <span class="inline-block bg-blue-100 text-blue-700 text-xs font-black px-3 py-1 rounded-full mb-2">Q1 數位時間足跡</span>
-        <h2 class="font-bold text-lg mb-1">看手機「螢幕使用時間」，你平均每天用多久？</h2>
-        <p class="text-xs text-slate-500 mb-4">請直接輸入小時與分鐘（系統已設定 24 小時防呆上限）</p>
+      <p id="timeWarning" class="hidden text-rose-500 text-xs font-bold mb-4 bg-rose-50 p-3 rounded-xl">⚠️ 一天只有 24 小時，你是不是穿越時空了？請重新輸入合理數字！</p>
+
+      <div class="flex gap-3 mt-8">
+        <button type="button" onclick="goStep(0)" class="px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 返回</button>
+        <button type="button" onclick="nextFromQ1()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-black py-3.5 rounded-2xl shadow-md transition">下一題 →</button>
+      </div>
+    </div>
+
+    <!-- Step 2：Q2 最常使用三個 App -->
+    <div id="step2" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-blue-100 text-blue-700 text-xs font-black px-3 py-1 rounded-full mb-3">Q2 注意力去向</span>
+      <h2 class="font-black text-xl mb-2 leading-snug">列出你最常使用的前 3 個 App 名稱</h2>
+      <p class="text-xs text-slate-500 mb-5">例如：IG、YouTube、TikTok、LINE、傳說對決、ChatGPT...</p>
+
+      <div class="space-y-3 mb-6">
         <div class="flex items-center gap-3">
-          <div class="flex-1">
-            <div class="relative">
-              <input type="number" id="q1Hours" min="0" max="24" required placeholder="0" oninput="validateTime()" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-300 text-center text-xl font-black text-blue-600 focus:bg-white focus:outline-none focus:border-blue-500">
-              <span class="absolute right-4 top-4 text-sm font-bold text-slate-400">小時</span>
-            </div>
-          </div>
-          <span class="font-black text-slate-300 text-xl">:</span>
-          <div class="flex-1">
-            <div class="relative">
-              <input type="number" id="q1Mins" min="0" max="59" required placeholder="0" oninput="validateTime()" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-300 text-center text-xl font-black text-blue-600 focus:bg-white focus:outline-none focus:border-blue-500">
-              <span class="absolute right-4 top-4 text-sm font-bold text-slate-400">分鐘</span>
-            </div>
-          </div>
+          <span class="w-9 h-9 rounded-full bg-amber-400 text-slate-950 font-black flex items-center justify-center text-sm shrink-0">1</span>
+          <input type="text" id="app1" placeholder="最常開的第 1 名 App" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm font-bold">
         </div>
-        <p id="timeWarning" class="hidden text-rose-500 text-xs font-bold mt-2">⚠️ 一天只有 24 小時，你是不是穿越時空了？請重新輸入！</p>
-      </div>
-
-      <!-- Q2：最常使用三個 App（文字雲資料源） -->
-      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
-        <span class="inline-block bg-blue-100 text-blue-700 text-xs font-black px-3 py-1 rounded-full mb-2">Q2 注意力去向</span>
-        <h2 class="font-bold text-lg mb-1">列出你最常使用的前 3 個 App 名稱</h2>
-        <p class="text-xs text-slate-500 mb-4">例如：IG、YouTube、TikTok、LINE、傳說對決、ChatGPT...</p>
-        <div class="space-y-3">
-          <div class="flex items-center gap-3">
-            <span class="w-8 h-8 rounded-full bg-amber-400 text-slate-950 font-black flex items-center justify-center text-sm shrink-0">1</span>
-            <input type="text" id="app1" required placeholder="最常開的第 1 名 App" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm font-medium">
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-black flex items-center justify-center text-sm shrink-0">2</span>
-            <input type="text" id="app2" required placeholder="第 2 名 App" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm font-medium">
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="w-8 h-8 rounded-full bg-orange-200 text-orange-800 font-black flex items-center justify-center text-sm shrink-0">3</span>
-            <input type="text" id="app3" required placeholder="第 3 名 App" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm font-medium">
-          </div>
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-black flex items-center justify-center text-sm shrink-0">2</span>
+          <input type="text" id="app2" placeholder="第 2 名 App" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm font-bold">
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-full bg-orange-200 text-orange-800 font-black flex items-center justify-center text-sm shrink-0">3</span>
+          <input type="text" id="app3" placeholder="第 3 名 App" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm font-bold">
         </div>
       </div>
 
-      <!-- Q3：生成式 AI 角色光譜（複選） -->
-      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
-        <span class="inline-block bg-indigo-100 text-indigo-700 text-xs font-black px-3 py-1 rounded-full mb-2">Q3 生成式 AI 運用光譜（可複選）</span>
-        <h2 class="font-bold text-lg mb-3">老實說，你平常都拿生成式 AI 做哪些事？</h2>
-        <div class="space-y-2.5" id="q3Group"></div>
+      <div class="flex gap-3">
+        <button type="button" onclick="goStep(1)" class="px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 上一題</button>
+        <button type="button" onclick="nextFromQ2()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-black py-3.5 rounded-2xl shadow-md transition">下一題 →</button>
       </div>
+    </div>
 
-      <!-- Q4：資料輸入習慣（中性問法） -->
-      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
-        <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-2">Q4 資訊輸入習慣（單選）</span>
-        <h2 class="font-bold text-lg mb-3">為了讓網路服務或 AI 更懂你的需求，你通常怎麼提供資料？</h2>
-        <div class="space-y-2.5" id="q4Group"></div>
+    <!-- Step 3：Q3 生成式 AI 運用光譜（複選） -->
+    <div id="step3" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-indigo-100 text-indigo-700 text-xs font-black px-3 py-1 rounded-full mb-3">Q3 生成式 AI 運用光譜（可複選）</span>
+      <h2 class="font-black text-xl mb-4 leading-snug">老實說，你平常都拿生成式 AI 做哪些事？</h2>
+
+      <div class="space-y-2.5 mb-6 max-h-[52vh] overflow-y-auto pr-1" id="q3Group"></div>
+
+      <div class="flex gap-3">
+        <button type="button" onclick="goStep(2)" class="px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 上一題</button>
+        <button type="button" onclick="nextFromQ3()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-black py-3.5 rounded-2xl shadow-md transition">下一題 →</button>
       </div>
+    </div>
 
-      <!-- Q5：資訊查證反應（中性問法） -->
-      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
-        <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-2">Q5 資訊判斷反應（單選）</span>
-        <h2 class="font-bold text-lg mb-3">當 AI 給出一個很順暢的答案，或網路上看到驚人消息時，你的下一步通常是？</h2>
-        <div class="space-y-2.5" id="q5Group"></div>
+    <!-- Step 4：Q4 資訊輸入習慣（單選，點選自動跳下一題） -->
+    <div id="step4" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q4 資訊輸入習慣（單選）</span>
+      <h2 class="font-black text-xl mb-4 leading-snug">為了讓網路服務或 AI 更懂你的需求，你通常怎麼提供資料？</h2>
+
+      <div class="space-y-3 mb-6" id="q4Group"></div>
+
+      <div class="flex justify-start">
+        <button type="button" onclick="goStep(3)" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 上一題</button>
       </div>
+    </div>
 
-      <!-- Q6：開放省思 -->
-      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
-        <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-black px-3 py-1 rounded-full mb-2">Q6 一句話觀察</span>
-        <h2 class="font-bold text-lg mb-2">看完剛剛的手機數據與選項，寫下一句你的發現、AI 踩雷經驗或想對自己說的話：</h2>
-        <textarea id="q6" rows="3" required placeholder="例如：原來我一天滑手機超過 5 小時... 或 AI 幫我寫報告但資料是編的..." class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm"></textarea>
+    <!-- Step 5：Q5 資訊判斷反應（單選，點選自動跳下一題） -->
+    <div id="step5" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q5 資訊判斷反應（單選）</span>
+      <h2 class="font-black text-xl mb-4 leading-snug">當 AI 給出很順暢的答案，或網路上看到驚人消息時，你的下一步通常是？</h2>
+
+      <div class="space-y-3 mb-6" id="q5Group"></div>
+
+      <div class="flex justify-start">
+        <button type="button" onclick="goStep(4)" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 上一題</button>
       </div>
+    </div>
 
-      <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black py-4 rounded-2xl shadow-lg shadow-blue-500/30 transition text-base tracking-wide">
-        送出並生成我的數位健檢卡 ✨
-      </button>
-    </form>
+    <!-- Step 6：Q6 開放省思與送出 -->
+    <div id="step6" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
+      <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q6 最後一題・一句話觀察</span>
+      <h2 class="font-black text-xl mb-2 leading-snug">看完剛剛的手機數據與選項，寫下一句你的發現、AI 踩雷經驗或想對自己說的話：</h2>
+      <p class="text-xs text-slate-500 mb-4">你的留言將會匿名出現在教室大螢幕的省思牆上喔！</p>
 
-    <!-- 個人化 AI 數位健檢結果卡（送出後顯示） -->
-    <div id="resultCard" class="hidden animate-pop mt-4">
+      <textarea id="q6" rows="4" placeholder="例如：原來我一天滑手機超過 5 小時... 或 AI 幫我寫報告但資料是編的..." class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:bg-white focus:outline-none focus:border-blue-500 text-sm mb-6"></textarea>
+
+      <div class="flex gap-3">
+        <button type="button" onclick="goStep(5)" class="px-5 py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">← 上一題</button>
+        <button type="button" id="submitBtn" onclick="submitAll()" class="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black py-4 rounded-2xl shadow-lg shadow-blue-500/30 transition text-base">
+          生成我的數位健檢卡 ✨
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 7：個人化 AI 數位健檢結果卡 -->
+    <div id="resultCard" class="hidden step-anim mt-2">
       <div class="bg-slate-900 text-white rounded-3xl p-7 shadow-2xl border border-slate-700 relative overflow-hidden">
         <div class="flex justify-between items-center mb-4">
-          <span class="bg-emerald-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full">✓ 數據已同步至大螢幕</span>
+          <span class="bg-emerald-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full">✓ 已同步至大螢幕</span>
           <span class="text-xs text-slate-400 font-bold">個人專屬診斷報告</span>
         </div>
 
@@ -143,10 +193,11 @@
         <ul id="adviceList" class="space-y-3 text-sm text-slate-100"></ul>
 
         <div class="mt-6 pt-4 border-t border-slate-800 text-center text-xs text-slate-400">
-          請抬頭看教室大螢幕，我們一起來看看全班的統計結果！
+          可以截圖保存這張診斷卡，並抬頭看看全班的統計結果！
         </div>
       </div>
     </div>
+
   </div>
 
   <script>
@@ -176,33 +227,93 @@
       '翻閱課本、查官方資料，或直接問老師與懂這領域的朋友'
     ];
 
-    function renderChoices(containerId, name, type, list) {
+    function renderChoices(containerId, name, type, list, autoNextStep) {
       const box = document.getElementById(containerId);
       list.forEach(item => {
+        const autoAttr = autoNextStep ? `onchange="setTimeout(() => goStep(${autoNextStep}), 260)"` : '';
         box.innerHTML += `
           <label class="choice-card block cursor-pointer">
-            <input type="${type}" name="${name}" value="${item}" class="hidden" ${type === 'radio' ? 'required' : ''} onchange="updateProgress()">
-            <div class="px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 text-sm hover:bg-slate-100">${item}</div>
+            <input type="${type}" name="${name}" value="${item}" class="hidden" ${autoAttr}>
+            <div class="px-4 py-3.5 rounded-2xl border-2 border-slate-100 bg-slate-50 text-sm hover:bg-slate-100 leading-snug">${item}</div>
           </label>`;
       });
     }
 
-    renderChoices('q3Group', 'q3', 'checkbox', Q3_OPTIONS);
-    renderChoices('q4Group', 'q4', 'radio', Q4_OPTIONS);
-    renderChoices('q5Group', 'q5', 'radio', Q5_OPTIONS);
+    renderChoices('q3Group', 'q3', 'checkbox', Q3_OPTIONS, null);
+    renderChoices('q4Group', 'q4', 'radio', Q4_OPTIONS, 5);
+    renderChoices('q5Group', 'q5', 'radio', Q5_OPTIONS, 6);
 
+    // 單題切換控制器
+    function goStep(stepNum) {
+      for (let i = 0; i <= 6; i++) {
+        document.getElementById('step' + i).classList.add('hidden');
+      }
+      document.getElementById('resultCard').classList.add('hidden');
+
+      const progressWrap = document.getElementById('topProgressWrap');
+      if (stepNum >= 1 && stepNum <= 6) {
+        progressWrap.classList.remove('hidden');
+        document.body.classList.add('pt-14');
+        const pct = Math.round((stepNum / 6) * 100);
+        document.getElementById('stepBadge').innerText = `第 ${stepNum} 題 / 共 6 題`;
+        document.getElementById('stepPercent').innerText = `${pct}%`;
+        document.getElementById('progressBar').style.width = `${pct}%`;
+      } else {
+        progressWrap.classList.add('hidden');
+        document.body.classList.remove('pt-14');
+      }
+
+      const target = document.getElementById('step' + stepNum);
+      target.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Q1 驗證
     function validateTime() {
-      const h = parseInt(document.getElementById('q1Hours').value) || 0;
-      const m = parseInt(document.getElementById('q1Mins').value) || 0;
+      const hRaw = document.getElementById('q1Hours').value;
+      const mRaw = document.getElementById('q1Mins').value;
+      const h = parseInt(hRaw) || 0;
+      const m = parseInt(mRaw) || 0;
       const warn = document.getElementById('timeWarning');
       const totalMins = h * 60 + m;
+
       if (h < 0 || m < 0 || m > 59 || totalMins > 1440) {
         warn.classList.remove('hidden');
         return false;
       }
       warn.classList.add('hidden');
-      updateProgress();
       return true;
+    }
+
+    function nextFromQ1() {
+      const hRaw = document.getElementById('q1Hours').value;
+      const mRaw = document.getElementById('q1Mins').value;
+      if (hRaw === '' && mRaw === '') {
+        alert('請先輸入你的每日平均螢幕時間（小時與分鐘）喔！');
+        return;
+      }
+      if (!validateTime()) return;
+      goStep(2);
+    }
+
+    function nextFromQ2() {
+      const a1 = document.getElementById('app1').value.trim();
+      const a2 = document.getElementById('app2').value.trim();
+      const a3 = document.getElementById('app3').value.trim();
+      if (!a1 || !a2 || !a3) {
+        alert('請填滿最常使用的 3 個 App 名稱再前進喔！');
+        return;
+      }
+      goStep(3);
+    }
+
+    function nextFromQ3() {
+      const checked = document.querySelectorAll('input[name="q3"]:checked');
+      if (checked.length === 0) {
+        alert('請至少勾選一項喔（若沒用過可選「尚未接觸」）！');
+        return;
+      }
+      goStep(4);
     }
 
     function normalizeAppName(raw) {
@@ -218,16 +329,6 @@
       if (['gemini'].includes(lower)) return 'Gemini';
       if (['dc', 'discord'].includes(lower)) return 'Discord';
       return s;
-    }
-
-    function updateProgress() {
-      let score = 15;
-      if (document.getElementById('q1Hours').value !== '') score += 17;
-      if (document.getElementById('app1').value.trim() !== '') score += 17;
-      if (document.querySelectorAll('input[name="q3"]:checked').length > 0) score += 17;
-      if (document.querySelector('input[name="q4"]:checked')) score += 17;
-      if (document.querySelector('input[name="q5"]:checked')) score += 17;
-      document.getElementById('progressBar').style.width = Math.min(score, 100) + '%';
     }
 
     function generateDiagnosis(totalMins, q3, q4, q5) {
@@ -282,13 +383,10 @@
       document.getElementById('adviceList').innerHTML = tips.map(t => `<li class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/70 leading-relaxed">${t.replace(/\*\*(.*?)\*\*/g, '<strong class="text-amber-300">$1</strong>')}</li>`).join('');
     }
 
-    document.getElementById('surveyForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      if (!validateTime()) return;
-
-      const q3Checked = Array.from(document.querySelectorAll('input[name="q3"]:checked')).map(el => el.value);
-      if (q3Checked.length === 0) {
-        alert('Q3 請至少勾選一項喔（若沒用過可選「尚未接觸」）！');
+    function submitAll() {
+      const q6Text = document.getElementById('q6').value.trim();
+      if (!q6Text) {
+        alert('請寫下一句你的發現或省思再送出喔！');
         return;
       }
 
@@ -303,6 +401,7 @@
         normalizeAppName(document.getElementById('app3').value)
       ].filter(Boolean);
 
+      const q3Checked = Array.from(document.querySelectorAll('input[name="q3"]:checked')).map(el => el.value);
       const q4Val = document.querySelector('input[name="q4"]:checked').value;
       const q5Val = document.querySelector('input[name="q5"]:checked').value;
 
@@ -318,7 +417,7 @@
         q3AiUses: q3Checked,
         q4Privacy: q4Val,
         q5Verify: q5Val,
-        q6Reflection: document.getElementById('q6').value.trim()
+        q6Reflection: q6Text
       };
 
       fetch(GAS_API_URL, {
@@ -328,15 +427,17 @@
         body: JSON.stringify(payload)
       }).then(() => {
         generateDiagnosis(totalMinutes, q3Checked, q4Val, q5Val);
-        document.getElementById('surveyForm').classList.add('hidden');
+        document.getElementById('step6').classList.add('hidden');
+        document.getElementById('topProgressWrap').classList.add('hidden');
+        document.body.classList.remove('pt-14');
         document.getElementById('resultCard').classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }).catch(() => {
         alert('網路連線異常，請再試一次！');
         btn.disabled = false;
-        btn.innerText = '送出並生成我的數位健檢卡 ✨';
+        btn.innerText = '生成我的數位健檢卡 ✨';
       });
-    });
+    }
   </script>
 </body>
 </html>
