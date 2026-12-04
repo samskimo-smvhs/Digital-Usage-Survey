@@ -92,7 +92,7 @@
       {
         badge: 'Q1 教師螢幕足跡統計',
         title: '在場老師平均每天花多少時間在螢幕前？',
-        prompt: '老師的每日螢幕時數往往比學生還長！從我們自己對「下班後訊息通知」的焦慮感，我們該如何理解並引導學生的數位使用習慣？'
+        prompt: '時數長短不是唯一關鍵，重點是「注意力用在哪裡」——是主動備課創作，還是被下班後零碎的通訊通知切碎？我們該如何從自身經驗同理學生的數位依賴？'
       },
       {
         badge: 'Q2 教學與行政高頻工具文字雲',
@@ -205,20 +205,18 @@
       if (currentTab === 0) {
         let sumMins = 0;
         const buckets = {
-          '3 小時以下': 0,
-          '3 ～ 6 小時': 0,
-          '6 ～ 9 小時': 0,
-          '9 ～ 12 小時': 0,
-          '12 小時以上（重度數位工作）': 0
+          '未滿 4 小時（健康數位節奏）': 0,
+          '4 ～ 8 小時（留意工作與生活界線）': 0,
+          '8 ～ 10 小時（重度數位工作）': 0,
+          '10 小時以上（螢幕超載警戒）': 0
         };
         allRecords.forEach(r => {
           const m = r.totalMinutes || 0;
           sumMins += m;
-          if (m < 180) buckets['3 小時以下']++;
-          else if (m < 360) buckets['3 ～ 6 小時']++;
-          else if (m < 540) buckets['6 ～ 9 小時']++;
-          else if (m < 720) buckets['9 ～ 12 小時']++;
-          else buckets['12 小時以上（重度數位工作）']++;
+          if (m < 240) buckets['未滿 4 小時（健康數位節奏）']++;
+          else if (m < 480) buckets['4 ～ 8 小時（留意工作與生活界線）']++;
+          else if (m < 600) buckets['8 ～ 10 小時（重度數位工作）']++;
+          else buckets['10 小時以上（螢幕超載警戒）']++;
         });
 
         const avgMins = total > 0 ? Math.round(sumMins / total) : 0;
@@ -243,7 +241,7 @@
 
         area.innerHTML = `
           <div>
-            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
               <div>
                 <span class="inline-block bg-teal-500/20 text-teal-300 border border-teal-500/30 text-xs font-bold px-3 py-1 rounded-full mb-2">${slide.badge}</span>
                 <h2 class="text-3xl font-black">${slide.title}</h2>
@@ -251,6 +249,7 @@
               <div class="bg-gradient-to-br from-teal-500/20 to-emerald-500/10 border border-teal-400/50 px-6 py-4 rounded-2xl text-right">
                 <div class="text-xs font-bold text-teal-300 tracking-wider">全場教師每日平均螢幕時間</div>
                 <div class="text-4xl font-black text-teal-400 mt-1">${avgH} <span class="text-lg">小時</span> ${avgM} <span class="text-lg">分</span></div>
+                <div class="text-xs text-slate-400 mt-1">參考基準：全臺成人平均 7h 23m｜OECD 非工作休閒建議 &lt; 2~3h</div>
               </div>
             </div>
             <div>${barsHtml}</div>

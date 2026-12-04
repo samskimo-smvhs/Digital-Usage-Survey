@@ -19,7 +19,7 @@
   <div id="authModal" class="fixed inset-0 bg-slate-950/95 z-50 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl">
       <div class="text-amber-400 text-xs font-black tracking-widest mb-1">TEACHER CONSOLE</div>
-      <h2 class="text-2xl font-black mb-2">教師投影討論後台</h2>
+      <h2 class="text-2xl font-black mb-2">教師投影討論後台（學生版數據）</h2>
       <p class="text-slate-400 text-sm mb-6">請輸入管理密碼（預設 1234）</p>
       <input type="password" id="passInput" onkeydown="if(event.key==='Enter') login()" placeholder="輸入密碼" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-center text-lg tracking-widest mb-4 focus:outline-none focus:border-amber-400">
       <button onclick="login()" id="loginBtn" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 rounded-xl transition">進入課堂控制台</button>
@@ -30,7 +30,7 @@
   <header class="bg-slate-900 border-b border-slate-800 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
     <div class="flex items-center gap-3">
       <span class="bg-amber-500 text-slate-950 font-black px-3 py-1 rounded-lg text-xs tracking-wider">LIVE 數據投影</span>
-      <h1 class="text-lg font-bold tracking-wide">數位足跡 × 生成式 AI 探索討論</h1>
+      <h1 class="text-lg font-bold tracking-wide">數位足跡 × 生成式 AI 探索討論（學生版）</h1>
     </div>
     <div class="flex items-center gap-3">
       <div class="bg-slate-800 px-4 py-1.5 rounded-full text-sm font-bold text-emerald-400 border border-slate-700">
@@ -92,7 +92,7 @@
       {
         badge: 'Q1 數位時間足跡統計',
         title: '全班平均每天花多少時間在手機螢幕上？',
-        prompt: '扣掉睡覺與上課，你清醒的自由時間還剩幾小時？演算法是如何透過「無限捲動」與「多巴胺獎勵」把我們的時間切碎的？'
+        prompt: '時數長短不是唯一關鍵，重點是「注意力用在哪裡」——是被演算法餵養無意識滑掉，還是用來查資料、學習與創作？'
       },
       {
         badge: 'Q2 注意力黑洞 Top 3 文字雲',
@@ -148,7 +148,7 @@
       btn.disabled = true;
       btn.innerText = '連線驗證中...';
 
-      fetch(`${GAS_API_URL}?pass=${encodeURIComponent(val)}`, { redirect: 'follow' })
+      fetch(`${GAS_API_URL}?pass=${encodeURIComponent(val)}&role=student`, { redirect: 'follow' })
         .then(r => r.json())
         .then(res => {
           btn.disabled = false;
@@ -173,7 +173,7 @@
 
     function fetchData() {
       if (!currentPass) return;
-      fetch(`${GAS_API_URL}?pass=${encodeURIComponent(currentPass)}`, { redirect: 'follow' })
+      fetch(`${GAS_API_URL}?pass=${encodeURIComponent(currentPass)}&role=student`, { redirect: 'follow' })
         .then(r => r.json())
         .then(res => {
           if (res.status === 'success') {
@@ -205,20 +205,18 @@
       if (currentTab === 0) {
         let sumMins = 0;
         const buckets = {
-          '2 小時以下': 0,
-          '2 ～ 4 小時': 0,
-          '4 ～ 6 小時': 0,
-          '6 ～ 8 小時': 0,
-          '8 小時以上（重度沉浸）': 0
+          '未滿 4 小時（高度自律掌控）': 0,
+          '4 ～ 5 小時（數位平均邊緣）': 0,
+          '5 ～ 7 小時（演算法重度沉浸）': 0,
+          '7 小時以上（高焦慮與睡眠剝奪警戒）': 0
         };
         allRecords.forEach(r => {
           const m = r.totalMinutes || 0;
           sumMins += m;
-          if (m < 120) buckets['2 小時以下']++;
-          else if (m < 240) buckets['2 ～ 4 小時']++;
-          else if (m < 360) buckets['4 ～ 6 小時']++;
-          else if (m < 480) buckets['6 ～ 8 小時']++;
-          else buckets['8 小時以上（重度沉浸）']++;
+          if (m < 240) buckets['未滿 4 小時（高度自律掌控）']++;
+          else if (m < 300) buckets['4 ～ 5 小時（數位平均邊緣）']++;
+          else if (m < 420) buckets['5 ～ 7 小時（演算法重度沉浸）']++;
+          else buckets['7 小時以上（高焦慮與睡眠剝奪警戒）']++;
         });
 
         const avgMins = total > 0 ? Math.round(sumMins / total) : 0;
@@ -243,7 +241,7 @@
 
         area.innerHTML = `
           <div>
-            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
               <div>
                 <span class="inline-block bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold px-3 py-1 rounded-full mb-2">${slide.badge}</span>
                 <h2 class="text-3xl font-black">${slide.title}</h2>
@@ -251,6 +249,7 @@
               <div class="bg-gradient-to-br from-amber-500/20 to-orange-500/10 border border-amber-400/50 px-6 py-4 rounded-2xl text-right">
                 <div class="text-xs font-bold text-amber-300 tracking-wider">全班每日平均使用時間</div>
                 <div class="text-4xl font-black text-amber-400 mt-1">${avgH} <span class="text-lg">小時</span> ${avgM} <span class="text-lg">分</span></div>
+                <div class="text-xs text-slate-400 mt-1">參考基準：2026 全臺青少年平均 5h 29m｜幸福感臨界 &lt; 4~5h</div>
               </div>
             </div>
             <div>${barsHtml}</div>
@@ -362,8 +361,8 @@
     function hideCard(id) { hiddenIds.add(id); renderSlide(); }
 
     function resetClass() {
-      if (confirm('確定要清空試算表內的所有作答紀錄嗎？（建議先在試算表複製分頁備份後再清空）')) {
-        fetch(`${GAS_API_URL}?pass=${encodeURIComponent(currentPass)}&action=clear`, { redirect: 'follow' })
+      if (confirm('確定要清空試算表內的所有學生作答紀錄嗎？（建議先在試算表複製分頁備份後再清空）')) {
+        fetch(`${GAS_API_URL}?pass=${encodeURIComponent(currentPass)}&role=student&action=clear`, { redirect: 'follow' })
           .then(() => fetchData());
       }
     }

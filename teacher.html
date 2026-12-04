@@ -71,7 +71,7 @@
       </div>
     </div>
 
-    <!-- Step 1：Q1 每日螢幕時間（含手機+電腦） -->
+    <!-- Step 1：Q1 每日螢幕時間 -->
     <div id="step1" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
       <span class="inline-block bg-teal-100 text-teal-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q1 教師螢幕足跡</span>
       <h2 class="font-black text-xl mb-2 leading-snug">扣除睡眠，你平均每天花多少時間在「手機＋電腦螢幕」？</h2>
@@ -137,7 +137,7 @@
       </div>
     </div>
 
-    <!-- Step 4：Q4 資料與個資邊界（單選，自動跳下一題） -->
+    <!-- Step 4：Q4 資料與個資邊界（單選） -->
     <div id="step4" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
       <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q4 教育資安邊界（單選）</span>
       <h2 class="font-black text-xl mb-4 leading-snug">為了讓 AI 幫忙改作文、分析成績或寫計畫，你通常怎麼提供素材？</h2>
@@ -149,7 +149,7 @@
       </div>
     </div>
 
-    <!-- Step 5：Q5 AI 幻覺與專業核對（單選，自動跳下一題） -->
+    <!-- Step 5：Q5 AI 幻覺與專業核對（單選） -->
     <div id="step5" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
       <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q5 知識把關習慣（單選）</span>
       <h2 class="font-black text-xl mb-4 leading-snug">當 AI 產出一段看似專業的知識、典故出處或教案內容時，你的下一步通常是？</h2>
@@ -187,9 +187,14 @@
 
         <div class="text-slate-400 text-xs font-bold mb-1">你的數位與 AI 教學體質稱號</div>
         <h2 id="personaTitle" class="text-2xl font-black text-amber-400 mb-3"></h2>
-        <p id="personaDesc" class="text-sm text-slate-300 leading-relaxed mb-6 bg-slate-800/80 p-4 rounded-2xl border border-slate-700"></p>
+        <p id="personaDesc" class="text-sm text-slate-300 leading-relaxed mb-5 bg-slate-800/80 p-4 rounded-2xl border border-slate-700"></p>
 
-        <h3 class="text-sm font-black text-teal-300 tracking-wider mb-3">💡 給您的教學賦能與防護建議</h3>
+        <!-- 核心提醒框：時間不是關鍵，重點是用在哪裡 -->
+        <div class="bg-teal-950/70 border border-teal-500/40 rounded-2xl p-3.5 mb-5 text-xs text-teal-200 leading-relaxed">
+          💡 <strong>關鍵提醒：時間長短不是唯一指標，重點是「注意力用在哪裡」</strong>——是主動備課創作，還是被下班後零碎的訊息通知切碎？（參考《Digital 2025: Taiwan》全臺成人平均每日總上網 7 小時 23 分；OECD 建議成人非工作休閒螢幕時間每日不超過 2～3 小時）
+        </div>
+
+        <h3 class="text-sm font-black text-teal-300 tracking-wider mb-3">📌 給您的教學賦能與防護建議</h3>
         <ul id="adviceList" class="space-y-3 text-sm text-slate-100"></ul>
 
         <div class="mt-6 pt-4 border-t border-slate-800 text-center text-xs text-slate-400">
@@ -324,7 +329,11 @@
       let desc = '';
       const tips = [];
 
-      const highTime = totalMins >= 480; // 8小時以上
+      // 教師版三段式時數分級：<240分(4h)健康、240~479分(4~8h)留意、>=480分(8h以上)超載
+      const isHealthyTime = totalMins < 240;
+      const isWatchTime = totalMins >= 240 && totalMins < 480;
+      const isOverloadTime = totalMins >= 480;
+
       const goodPrivacy = q4.includes('去識別化') || q4.includes('幾乎不在公開版');
       const goodVerify = q5.includes('教科書') || q5.includes('Google');
       const isBeginner = q3.some(x => x.includes('觀望與卻步'));
@@ -335,26 +344,31 @@
       } else if (isBeginner) {
         title = '🌱 謹慎觀望・穩健守護派教師';
         desc = '您對新科技保持審慎距離、重視知識的正確性。不需要一次學會所有工具，只要從一個能幫您省下 10 分鐘行政瑣事的小任務開始即可。';
-      } else if (highTime) {
+      } else if (isOverloadTime) {
         title = '🔋 數位超載・螢幕馬拉松選手';
-        desc = '您每天超過 1/3 的時間都在處理螢幕上的備課與行政訊息！善用數位工具提升效率的同時，也要記得幫自己設定數位下班界線。';
+        desc = '您每天超過 8 小時都在處理螢幕上的備課與行政訊息！善用數位工具提升效率的同時，也要記得幫自己設定數位下班界線。';
       } else {
         title = '⚡ 高效外掛・全方位 AI 魔法師';
         desc = '您已經把 AI 融入備課、命題與日常協作中！只要再補強一點「學生個資脫敏」或「教科書出處核對」，就能發揮最大教學戰力。';
       }
 
-      if (highTime) {
-        tips.push('⏳ **數位減壓界線**：教師的工作訊息容易無止盡延伸，建議設定晚上特定時段開啟「勿擾模式」，把專注力與休息還給自己。');
+      // 第一張卡：時間維度（4小時健康 / 4~8小時留意 / 8小時以上超載）
+      if (isHealthyTime) {
+        tips.push('⏳ **健康數位節奏（未滿 4 小時）**：您的每日螢幕總時數控制得相當理想，能有效區隔工作與生活空間，保有充足的離線休息品質！');
+      } else if (isWatchTime) {
+        tips.push('⚖️ **留意工作與生活界線（4～8 小時）**：包含備課與行政雖屬常見區間，但已超過建議的 4 小時健康節奏。建議檢視螢幕時間是花在「高效備課」還是「下班後零碎回訊息」，試著設定晚間勿擾時段！');
       } else {
-        tips.push('⏳ **健康數位節奏**：您的每日螢幕總時數控制得相當穩健，能有效區隔工作與生活空間。');
+        tips.push('🔋 **數位減壓界線（8 小時以上）**：您的螢幕時數已高於全臺成人平均（7 小時 23 分），教師的工作訊息容易無止盡延伸，建議設定晚上特定時段強制離線，把專注力還給自己。');
       }
 
+      // 第二張卡：資安維度
       if (!goodPrivacy) {
         tips.push('🔒 **教育現場個資防護**：公開版 AI 可能會將對話內容納入模型訓練，批改作文或分析成績前，務必先將「學生姓名、座號、學校敏感數據」替換為代號再貼上！');
       } else {
         tips.push('🔒 **資安把關典範**：您對學生隱私與未公開資料具備極佳的邊界感，這也是帶領學生認識數位足跡時最棒的身教。');
       }
 
+      // 第三張卡：查證維度
       if (!goodVerify) {
         tips.push('🔍 **防範 AI 幻覺進教材**：AI 語氣越自信、越容易編造不存在的典故或文獻出處，製作講義與命題時，務必回歸教科書與權威資料庫做最終確認。');
       } else {
@@ -393,7 +407,7 @@
       btn.innerText = '正在生成您的教學體質卡...';
 
       const payload = {
-        role: 'teacher', // 標記為教師版，寫入「教師版調查紀錄」分頁
+        role: 'teacher',
         studentId: document.getElementById('studentId').value.trim() || '匿名教師',
         totalMinutes: totalMinutes,
         q1Display: q1Display,

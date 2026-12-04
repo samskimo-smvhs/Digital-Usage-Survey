@@ -71,7 +71,7 @@
       </div>
     </div>
 
-    <!-- Step 1：Q1 每日螢幕時間（數值防呆） -->
+    <!-- Step 1：Q1 每日螢幕時間 -->
     <div id="step1" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
       <span class="inline-block bg-blue-100 text-blue-700 text-xs font-black px-3 py-1 rounded-full mb-3">Q1 數位時間足跡</span>
       <h2 class="font-black text-xl mb-2 leading-snug">打開手機「螢幕使用時間」，你這週平均每天用多久？</h2>
@@ -137,7 +137,7 @@
       </div>
     </div>
 
-    <!-- Step 4：Q4 資訊輸入習慣（單選，點選自動跳下一題） -->
+    <!-- Step 4：Q4 資訊輸入習慣（單選） -->
     <div id="step4" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
       <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q4 資訊輸入習慣（單選）</span>
       <h2 class="font-black text-xl mb-4 leading-snug">為了讓網路服務或 AI 更懂你的需求，你通常怎麼提供資料？</h2>
@@ -149,10 +149,10 @@
       </div>
     </div>
 
-    <!-- Step 5：Q5 資訊判斷反應（單選，點選自動跳下一題） -->
+    <!-- Step 5：Q5 資訊判斷反應（單選） -->
     <div id="step5" class="hidden step-anim bg-white rounded-3xl p-6 shadow-2xl">
       <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full mb-3">Q5 資訊判斷反應（單選）</span>
-      <h2 class="font-black text-xl mb-4 leading-snug">當 AI 給出很順暢的答案，或網路上看到驚人消息時，你的下一步通常是？</h2>
+      <h2 class="font-black text-xl mb-4 leading-snug">當 AI 給出一個很順暢的答案，或網路上看到驚人消息時，你的下一步通常是？</h2>
 
       <div class="space-y-3 mb-6" id="q5Group"></div>
 
@@ -187,9 +187,14 @@
 
         <div class="text-slate-400 text-xs font-bold mb-1">你的數位與 AI 體質稱號</div>
         <h2 id="personaTitle" class="text-2xl font-black text-amber-400 mb-3"></h2>
-        <p id="personaDesc" class="text-sm text-slate-300 leading-relaxed mb-6 bg-slate-800/80 p-4 rounded-2xl border border-slate-700"></p>
+        <p id="personaDesc" class="text-sm text-slate-300 leading-relaxed mb-5 bg-slate-800/80 p-4 rounded-2xl border border-slate-700"></p>
 
-        <h3 class="text-sm font-black text-blue-300 tracking-wider mb-3">💡 給你的專屬運用建議</h3>
+        <!-- 核心提醒框：時間不是關鍵，重點是用在哪裡 -->
+        <div class="bg-blue-950/70 border border-blue-500/40 rounded-2xl p-3.5 mb-5 text-xs text-blue-200 leading-relaxed">
+          💡 <strong>關鍵提醒：時間長短不是唯一關鍵，重點是「你把時間用在哪裡」</strong>——是被演算法餵養無意識滑掉，還是用來查資料、學習與創作？（參考兒福聯盟《2026 台灣青少年調查》平均每日上網約 5 小時 29 分；國際研究指出每日娛樂螢幕低於 4–5 小時幸福感較高）
+        </div>
+
+        <h3 class="text-sm font-black text-blue-300 tracking-wider mb-3">📌 給你的專屬運用建議</h3>
         <ul id="adviceList" class="space-y-3 text-sm text-slate-100"></ul>
 
         <div class="mt-6 pt-4 border-t border-slate-800 text-center text-xs text-slate-400">
@@ -243,7 +248,6 @@
     renderChoices('q4Group', 'q4', 'radio', Q4_OPTIONS, 5);
     renderChoices('q5Group', 'q5', 'radio', Q5_OPTIONS, 6);
 
-    // 單題切換控制器
     function goStep(stepNum) {
       for (let i = 0; i <= 6; i++) {
         document.getElementById('step' + i).classList.add('hidden');
@@ -263,12 +267,10 @@
         document.body.classList.remove('pt-14');
       }
 
-      const target = document.getElementById('step' + stepNum);
-      target.classList.remove('hidden');
+      document.getElementById('step' + stepNum).classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Q1 驗證
     function validateTime() {
       const hRaw = document.getElementById('q1Hours').value;
       const mRaw = document.getElementById('q1Mins').value;
@@ -336,7 +338,11 @@
       let desc = '';
       const tips = [];
 
+      // 學生版三段式時數分級：<240分(4h)自律、240~299分(4~5h)留意、>=300分(5h以上)重度
+      const isAutonomyTime = totalMins < 240;
+      const isEdgeTime = totalMins >= 240 && totalMins < 300;
       const highTime = totalMins >= 300;
+
       const goodPrivacy = q4.includes('去識別化') || q4.includes('幾乎不在網路');
       const goodVerify = q5.includes('Google') || q5.includes('課本');
       const useAiCheat = q3.some(x => x.includes('直接複製交作業'));
@@ -356,10 +362,12 @@
         desc = '你已經懂得善用數位與 AI 工具提升效率，只要再補強一點「查證與資安護盾」，就能成為真正的數位高手。';
       }
 
-      if (highTime) {
-        tips.push('⏳ **注意力管理**：試著在睡前 30 分鐘開啟手機「專注模式」或把手機放遠一點，把大腦休息時間還給自己。');
+      if (isAutonomyTime) {
+        tips.push('⏳ **高度自律掌控（未滿 4 小時）**：你的螢幕時間優於全臺青少年平均（5 小時 29 分），保有充足的睡眠與實體生活空間，繼續保持主動駕馭工具的節奏！');
+      } else if (isEdgeTime) {
+        tips.push('⚖️ **數位平均邊緣（4～5 小時）**：已接近全臺青少年平均時數！時數長短不是唯一關鍵，重點是這 4 個多小時是「主動學習創作」還是「無意識滑短影音」，留意碎片時間的流逝喔。');
       } else {
-        tips.push('⏳ **時間掌控感**：你的每日螢幕時間控制得不錯，繼續保持「主動使用工具，而非無意識滑手機」的節奏！');
+        tips.push('📱 **注意力管理（5 小時以上）**：研究顯示每日娛樂螢幕超過 6 小時會大幅增加焦慮與睡眠剝奪風險。試著在睡前 30 分鐘開啟「專注模式」，把休息時間還給大腦！');
       }
 
       if (useAiCheat) {
